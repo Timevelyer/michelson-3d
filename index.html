@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>迈克尔逊干涉仪 · 三维非定域干涉场</title>
+<title>迈克尔逊干涉仪 · 等倾干涉同心圆条纹</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070a0f'/%3E%3Cg fill='none' stroke='%234ade6a' stroke-width='2'%3E%3Ccircle cx='16' cy='16' r='11'/%3E%3Ccircle cx='16' cy='16' r='6'/%3E%3C/g%3E%3C/svg%3E">
 <style>
   :root{
@@ -26,64 +26,96 @@
     font-family:var(--font);font-size:15px;line-height:1.5;
     overflow:hidden;-webkit-font-smoothing:antialiased;
   }
-  .stage{display:grid;grid-template-columns:minmax(0,1fr) 352px;height:100vh;height:100dvh}
+  .stage{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(288px,410px) 344px;
+    height:100vh;height:100dvh;
+  }
 
+  /* ---------- 三维视图 ---------- */
   .view{position:relative;min-width:0;overflow:hidden;background:var(--bg)}
   #gl{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
   #gl:active{cursor:grabbing}
   #gl:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}
 
   .labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .leaders{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .lead{stroke:#f0b45a;stroke-width:1;opacity:.30}
+  .lead-dot{fill:#f0b45a;opacity:.65}
   .lab{
     position:absolute;transform:translate(-50%,-50%);
-    font-size:13px;color:#9fb0c2;letter-spacing:.02em;
-    text-shadow:0 0 8px #04060a,0 0 3px #04060a;white-space:nowrap;
+    font-size:12.5px;color:#93a5b8;letter-spacing:.04em;
+    text-shadow:0 0 8px #04060a,0 0 3px #04060a,0 0 14px #04060a;white-space:nowrap;
   }
-  .lab.src{font-size:14px;color:#e6eef7}
-  .lab.src i{font-style:normal;color:var(--accent)}
+  .lab b{font-weight:500;color:#cfdae6}
+  .lab i{font-style:normal;color:var(--accent)}
 
-  .title{position:absolute;left:34px;top:30px;pointer-events:none;max-width:min(560px,60%)}
-  .title h1{margin:0;font-size:30px;line-height:1.15;font-weight:600;letter-spacing:-.01em}
-  .title p{margin:8px 0 0;font-size:14px;color:var(--muted);letter-spacing:.02em}
-  .title .rule{width:38px;height:2px;background:var(--accent);margin-top:16px;opacity:.85}
+  .title{position:absolute;left:32px;top:28px;pointer-events:none;max-width:min(520px,66%)}
+  .title h1{margin:0;font-size:27px;line-height:1.15;font-weight:600;letter-spacing:-.01em}
+  .title p{margin:7px 0 0;font-size:13.5px;color:var(--muted);letter-spacing:.02em}
+  .title .rule{width:36px;height:2px;background:var(--accent);margin-top:14px;opacity:.85}
 
-  .card{
-    position:absolute;left:34px;bottom:34px;width:268px;
-    background:var(--panel);border:1px solid var(--line);
-    padding:12px 12px 12px;
+  .flow{
+    position:absolute;left:32px;bottom:18px;font-size:11.5px;color:#5d6a79;
+    letter-spacing:.03em;pointer-events:none;
   }
-  .card-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
-  .card-head b{font-size:13px;font-weight:600;letter-spacing:.04em;color:#cfdae6}
-  .card-head span{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
-  #sec{display:block;width:100%;aspect-ratio:1/1;background:#020407}
-  .card-foot{display:flex;justify-content:space-between;margin-top:9px;font-size:11.5px;color:var(--dim)}
-  .card-foot b{font-weight:500;color:#8394a6}
-
+  .flow em{font-style:normal;color:#93a5b8}
   .hint{
-    position:absolute;right:26px;bottom:16px;font-size:12px;color:#4d5866;
+    position:absolute;right:24px;bottom:16px;font-size:11.5px;color:#4d5866;
     pointer-events:none;letter-spacing:.02em;
   }
+  .fs-btn{
+    position:absolute;top:24px;right:24px;appearance:none;cursor:pointer;
+    border:1px solid var(--line);background:rgba(8,11,16,.72);color:#8b9aab;
+    font-family:inherit;font-size:12px;letter-spacing:.08em;padding:7px 13px;
+    transition:color .14s,border-color .14s,background .14s;
+  }
+  .fs-btn:hover{color:#e9eff5;border-color:#2a3846;background:#0d131a}
+  .fs-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
+  /* ---------- 观察屏视场 ---------- */
+  .field{
+    position:relative;background:var(--panel);border-left:1px solid var(--line);
+    padding:26px 22px 22px;display:flex;flex-direction:column;min-width:0;
+  }
+  .field-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px;gap:8px}
+  .field-head b{font-size:14px;font-weight:600;letter-spacing:.06em;color:#cfdae6}
+  .field-head span{font-size:11.5px;color:var(--dim);letter-spacing:.04em}
+  #field{display:block;width:100%;aspect-ratio:1/1;background:#020407;border:1px solid var(--line)}
+  .field-meta{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin-top:14px;background:var(--line)}
+  .field-meta div{background:var(--panel-2);padding:9px 10px}
+  .field-meta .k{display:block;font-size:11px;color:#6b798a;letter-spacing:.04em;margin-bottom:3px}
+  .field-meta .v{font-size:15px;color:#e6eef7;font-variant-numeric:tabular-nums}
+  .field-meta .v em{font-style:normal;font-size:11.5px;color:#7d8b9b;margin-left:3px}
+  .field-note{margin-top:auto;padding-top:14px;font-size:11.5px;line-height:1.75;color:#5f6c7c}
+  .field-note b{color:#94a3b4;font-weight:500}
+  .field .formula{margin-top:14px;font-size:12px;line-height:1.95}
+
+  /* ---------- 参数面板 ---------- */
   .panel{
     background:var(--panel);border-left:1px solid var(--line);
-    padding:26px 22px 22px;overflow-y:auto;overscroll-behavior:contain;
+    display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:contain;
   }
-  .panel::-webkit-scrollbar{width:8px}
-  .panel::-webkit-scrollbar-thumb{background:#1b2530}
+  .panel-scroll{padding:18px 20px 6px;overflow-y:auto;flex:1;min-height:0}
+  .panel-scroll::-webkit-scrollbar{width:8px}
+  .panel-scroll::-webkit-scrollbar-thumb{background:#1b2530}
+  .panel-actions{
+    padding:12px 20px 16px;border-top:1px solid var(--line);background:var(--panel);
+  }
 
-  .panel-title{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:20px}
+  .panel-title{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px}
   .panel-title h2{margin:0;font-size:15px;font-weight:600;letter-spacing:.06em;color:#cfdae6}
   .panel-title span{font-size:11.5px;color:var(--dim)}
 
-  .group{margin-bottom:20px}
+  .group{margin-bottom:14px}
   .group-title{
     display:flex;align-items:center;gap:8px;
-    font-size:11.5px;letter-spacing:.14em;color:#6c7a8a;margin-bottom:12px;
+    font-size:11.5px;letter-spacing:.14em;color:#6c7a8a;margin-bottom:9px;
   }
   .group-title::after{content:"";flex:1;height:1px;background:var(--line)}
 
-  .ctl{display:block;margin-bottom:13px}
-  .ctl-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px;gap:10px}
+  .ctl{display:block;margin-bottom:10px}
+  .ctl-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px;gap:10px}
   .ctl-top span{font-size:13.5px;color:#c6d2de}
   .ctl-top output{font-size:12.5px;color:var(--accent);font-variant-numeric:tabular-nums}
 
@@ -105,17 +137,17 @@
   .range input::-moz-range-track{height:20px;background:transparent}
   .range input::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#f6f9fc;box-shadow:0 0 0 4px rgba(240,180,90,.18)}
 
-  .switches{display:flex;flex-direction:column;gap:11px}
+  .switches{display:flex;flex-direction:column;gap:8px}
   .sw{display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none}
   .sw span{font-size:13.5px;color:#c6d2de}
   .sw input{position:absolute;opacity:0;pointer-events:none}
-  .track{width:38px;height:21px;background:#1e2833;position:relative;transition:background .16s;flex:none}
-  .track::after{content:"";position:absolute;top:3px;left:3px;width:15px;height:15px;background:#7c8a99;transition:transform .16s,background .16s}
+  .track{width:36px;height:19px;background:#1e2833;position:relative;transition:background .16s;flex:none}
+  .track::after{content:"";position:absolute;top:3px;left:3px;width:13px;height:13px;background:#7c8a99;transition:transform .16s,background .16s}
   .sw input:checked + .track{background:#3a2e1c}
-  .sw input:checked + .track::after{transform:translateX(17px);background:var(--accent)}
+  .sw input:checked + .track::after{transform:translateX(15px);background:var(--accent)}
   .sw input:focus-visible + .track{outline:2px solid var(--accent);outline-offset:2px}
 
-  .presets{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .presets{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
   .presets button{
     appearance:none;border:0;background:var(--panel-2);color:#c8d4e0;
     font-family:inherit;font-size:13px;padding:10px 8px;cursor:pointer;text-align:left;
@@ -141,142 +173,136 @@
   .btn .dot{width:7px;height:7px;background:currentColor;border-radius:50%}
 
   .readout{
-    background:var(--panel-2);padding:11px 12px;margin-top:10px;
-    font-size:12px;line-height:1.75;color:#8fa0b2;font-variant-numeric:tabular-nums;
+    background:var(--panel-2);padding:9px 11px;margin-top:8px;
+    font-size:11.5px;line-height:1.7;color:#8fa0b2;font-variant-numeric:tabular-nums;
   }
   .readout b{color:#d7e2ec;font-weight:500}
   .readout .k{color:#6b798a}
-  .formula{
-    background:var(--panel-2);padding:12px 13px;margin-top:4px;
-    font-size:12.5px;color:#a9b7c6;line-height:1.9;
-  }
+  .formula{background:var(--panel-2);padding:12px 13px;margin-top:4px;font-size:12.5px;color:#a9b7c6;line-height:2}
   .formula em{font-style:normal;color:#e8eff6}
   .formula .eq{color:var(--accent)}
   .note{font-size:12px;line-height:1.7;color:#6d7b8c;margin:12px 0 0}
   .foot{margin-top:22px;padding-top:14px;border-top:1px solid var(--line);font-size:11.5px;color:#4f5b6a;line-height:1.7}
 
-  @media (max-width:1080px){
-    body{overflow:auto}
-    .stage{grid-template-columns:1fr;grid-template-rows:64vh auto;height:auto;min-height:100dvh}
-    .panel{border-left:0;border-top:1px solid var(--line);padding:22px 20px 30px}
-    .title{left:22px;top:22px}
-    .title h1{font-size:23px}
-    .card{left:22px;bottom:22px;width:212px}
-    .hint{display:none}
+  @media (max-height:820px) and (min-width:821px){
+    .field-note{display:none}
   }
-  @media (max-width:620px){
-    .stage{grid-template-rows:58vh auto}
-    .title h1{font-size:19px}
-    .title p{font-size:12.5px}
-    .card{width:168px;padding:9px}
-    .card-foot{display:none}
+  @media (max-width:1240px){
+    .stage{grid-template-columns:minmax(0,1fr) 330px}
+    .field{grid-column:1;grid-row:2;border-left:0;border-top:1px solid var(--line)}
+    .panel{grid-column:2;grid-row:1 / span 2;height:100vh;position:sticky;top:0}
+    .stage{grid-template-rows:64vh auto;height:auto;min-height:100vh}
+    body{overflow:auto}
+    #field{max-width:420px}
+  }
+  @media (max-width:820px){
+    .stage{grid-template-columns:1fr;grid-template-rows:56vh auto auto;height:auto;min-height:100vh}
+    .panel{grid-column:1;grid-row:3;border-left:0;border-top:1px solid var(--line)}
+    .field{grid-row:2;padding:22px 20px 26px}
+    .title{left:20px;top:20px}
+    .title h1{font-size:21px}
+    .hint{display:none}
+    .flow{left:20px;bottom:12px;font-size:11px}
   }
 </style>
 </head>
 <body>
 <div class="stage">
   <div class="view" id="view">
-    <canvas id="gl" tabindex="0" aria-label="三维干涉场，拖动旋转，滚轮缩放，方向键旋转"></canvas>
+    <canvas id="gl" tabindex="0" aria-label="迈克尔逊干涉仪三维模型，拖动旋转，滚轮缩放，方向键旋转"></canvas>
     <div class="labels" id="labels"></div>
 
     <header class="title">
       <h1>迈克尔逊干涉仪</h1>
-      <p>点光源 · 三维非定域干涉场</p>
+      <p>等倾干涉 · 同心圆条纹</p>
       <div class="rule"></div>
     </header>
 
-    <section class="card" id="card">
-      <div class="card-head"><b>平面截面</b><span id="secMeta">y = 0.38</span></div>
-      <canvas id="sec" aria-label="截面上的干涉图样"></canvas>
-      <div class="card-foot"><span>视场 ±1.15</span><b id="secOrder">Δ 0.00 – 0.62</b></div>
-    </section>
-
+    <div class="flow">光路　光源 → 分束镜 → 两臂（M₁ / M₂）→ 分束镜 → 透镜 → 观察屏</div>
     <div class="hint">拖动旋转 · 滚轮缩放 · 双击复位</div>
+    <button class="fs-btn" id="fsBtn" type="button" aria-label="全屏演示">全屏</button>
   </div>
 
+  <section class="field">
+    <div class="field-head"><b>观察屏视场</b><span>等倾条纹 · λ 单色</span></div>
+    <canvas id="field" aria-label="观察屏上的同心圆干涉条纹"></canvas>
+    <div class="field-meta">
+      <div><span class="k">中心级次 m₀</span><span class="v" id="v-m0">815.4</span></div>
+      <div><span class="k">视场内条纹数</span><span class="v" id="v-n">6</span></div>
+      <div><span class="k">等效空气膜 2d</span><span class="v" id="v-2d">480.0<em>µm</em></span></div>
+      <div><span class="k">视场半角</span><span class="v" id="v-fov">7.0<em>°</em></span></div>
+    </div>
+    <div class="formula">
+      <div>光程差　<span class="eq">Δ</span> = 2<em>d</em> cos <em>θ</em></div>
+      <div>亮纹　　<span class="eq">2d</span> cos <em>θ</em> = <em>m</em>λ</div>
+      <div>中心　　2<em>d</em> = <em>m₀</em>λ　→　环数 ≈ <em>m₀</em>(1 − cos θ<sub>max</sub>)</div>
+    </div>
+    <p class="field-note">
+      <b>为什么是同心圆</b>　扩展光源上每一点都在屏上产生同一套圆环，只有在<b>无穷远</b>（或透镜焦面）处它们才彼此重合、条纹最清晰——这就是等倾条纹。环的半径只由倾角 θ 决定。
+    </p>
+  </section>
+
   <aside class="panel">
-    <div class="panel-title"><h2>参数</h2><span>实时联动</span></div>
+    <div class="panel-scroll">
+      <div class="panel-title"><h2>参数</h2><span>实时联动</span></div>
 
-    <div class="group">
-      <div class="group-title">光源</div>
-      <div class="ctl">
-        <div class="ctl-top"><span>两点光源间距 d</span><output id="o-d">0.62</output></div>
-        <div class="range"><div class="rail"><i id="f-d"></i></div><input type="range" id="d" min="0.10" max="1.60" step="0.01" value="0.62" aria-label="两个点光源之间的距离"></div>
+      <div class="group">
+        <div class="group-title">干涉仪</div>
+        <div class="ctl">
+          <div class="ctl-top"><span>动镜 M₂ 位置 d</span><output id="o-d">240.00 µm</output></div>
+          <div class="range"><div class="rail"><i id="f-d"></i></div><input type="range" id="d" min="60" max="400" step="0.25" value="240" aria-label="动镜位置，单位微米"></div>
+        </div>
+        <div class="ctl">
+          <div class="ctl-top"><span>波长 λ</span><output id="o-lam">589 nm</output></div>
+          <div class="range"><div class="rail"><i id="f-lam"></i></div><input type="range" id="lam" min="400" max="700" step="1" value="589" aria-label="光源波长"></div>
+        </div>
+        <div class="ctl">
+          <div class="ctl-top"><span>视场半角</span><output id="o-fov">8.0°</output></div>
+          <div class="range"><div class="rail"><i id="f-fov"></i></div><input type="range" id="fov" min="2" max="16" step="0.1" value="8" aria-label="望远镜视场半角"></div>
+        </div>
+        <div class="readout" id="coords"></div>
       </div>
-      <div class="ctl">
-        <div class="ctl-top"><span>波长 λ</span><output id="o-lam">532 nm</output></div>
-        <div class="range"><div class="rail"><i id="f-lam"></i></div><input type="range" id="lam" min="400" max="700" step="1" value="532" aria-label="光源波长"></div>
-      </div>
-      <div class="ctl">
-        <div class="ctl-top"><span>光源轴倾角</span><output id="o-stilt">0°</output></div>
-        <div class="range"><div class="rail"><i id="f-stilt"></i></div><input type="range" id="stilt" min="0" max="90" step="1" value="0" aria-label="两个点光源连线的方向"></div>
-      </div>
-      <div class="ctl">
-        <div class="ctl-top"><span>光源中点高度</span><output id="o-sy">0.00</output></div>
-        <div class="range"><div class="rail"><i id="f-sy"></i></div><input type="range" id="sy" min="-0.50" max="0.50" step="0.01" value="0" aria-label="两个点光源的中点位置"></div>
-      </div>
-      <div class="readout" id="coords"></div>
-    </div>
 
-    <div class="group">
-      <div class="group-title">截面</div>
-      <div class="ctl">
-        <div class="ctl-top"><span>平面位置（沿法线）</span><output id="o-ph">0.38</output></div>
-        <div class="range"><div class="rail"><i id="f-ph"></i></div><input type="range" id="ph" min="-1.00" max="1.00" step="0.01" value="0.38" aria-label="截平面位置"></div>
+      <div class="group">
+        <div class="group-title">视角</div>
+        <div class="ctl">
+          <div class="ctl-top"><span>方位角</span><output id="o-az">-38°</output></div>
+          <div class="range"><div class="rail"><i id="f-az"></i></div><input type="range" id="az" min="-180" max="180" step="1" value="-38" aria-label="水平方位角"></div>
+        </div>
+        <div class="ctl">
+          <div class="ctl-top"><span>俯仰角</span><output id="o-el">23°</output></div>
+          <div class="range"><div class="rail"><i id="f-el"></i></div><input type="range" id="el" min="-80" max="80" step="1" value="23" aria-label="垂直俯仰角"></div>
+        </div>
+        <div class="ctl">
+          <div class="ctl-top"><span>观察距离</span><output id="o-dist">5.90</output></div>
+          <div class="range"><div class="rail"><i id="f-dist"></i></div><input type="range" id="dist" min="2.20" max="10.00" step="0.01" value="5.9" aria-label="观察距离"></div>
+        </div>
+        <div class="switches">
+          <label class="sw"><span>自动旋转</span><input type="checkbox" id="autoRot"><i class="track"></i></label>
+          <label class="sw"><span>显示光路</span><input type="checkbox" id="showRays" checked><i class="track"></i></label>
+          <label class="sw"><span>显示标注</span><input type="checkbox" id="showLabels" checked><i class="track"></i></label>
+        </div>
       </div>
-      <div class="ctl">
-        <div class="ctl-top"><span>平面倾角</span><output id="o-tilt">0°</output></div>
-        <div class="range"><div class="rail"><i id="f-tilt"></i></div><input type="range" id="tilt" min="0" max="90" step="1" value="0" aria-label="截平面倾角"></div>
-      </div>
-      <div class="switches">
-        <label class="sw"><span>显示截平面</span><input type="checkbox" id="showPlane" checked><i class="track"></i></label>
-      </div>
-    </div>
 
-    <div class="group">
-      <div class="group-title">视角</div>
-      <div class="ctl">
-        <div class="ctl-top"><span>方位角</span><output id="o-az">38°</output></div>
-        <div class="range"><div class="rail"><i id="f-az"></i></div><input type="range" id="az" min="-180" max="180" step="1" value="38" aria-label="水平方位角"></div>
-      </div>
-      <div class="ctl">
-        <div class="ctl-top"><span>俯仰角</span><output id="o-el">32°</output></div>
-        <div class="range"><div class="rail"><i id="f-el"></i></div><input type="range" id="el" min="-80" max="80" step="1" value="32" aria-label="垂直俯仰角"></div>
-      </div>
-      <div class="ctl">
-        <div class="ctl-top"><span>观察距离</span><output id="o-dist">4.35</output></div>
-        <div class="range"><div class="rail"><i id="f-dist"></i></div><input type="range" id="dist" min="1.80" max="7.00" step="0.01" value="4.35" aria-label="观察距离"></div>
-      </div>
-      <div class="switches">
-        <label class="sw"><span>自动旋转</span><input type="checkbox" id="autoRot"><i class="track"></i></label>
-        <label class="sw"><span>显示坐标轴</span><input type="checkbox" id="showAxes" checked><i class="track"></i></label>
-        <label class="sw"><span>分层切片</span><input type="checkbox" id="showSlices" checked><i class="track"></i></label>
+      <div class="group">
+        <div class="group-title">显示</div>
+        <div class="ctl">
+          <div class="ctl-top"><span>条纹亮度</span><output id="o-bright">1.00</output></div>
+          <div class="range"><div class="rail"><i id="f-bright"></i></div><input type="range" id="bright" min="0.30" max="2.20" step="0.01" value="1" aria-label="条纹亮度"></div>
+        </div>
       </div>
     </div>
 
-    <div class="group">
-      <div class="group-title">显示</div>
-      <div class="ctl">
-        <div class="ctl-top"><span>干涉场亮度</span><output id="o-bright">1.00</output></div>
-        <div class="range"><div class="rail"><i id="f-bright"></i></div><input type="range" id="bright" min="0.30" max="2.20" step="0.01" value="1" aria-label="干涉场亮度"></div>
-      </div>
-      <div class="presets" role="group" aria-label="预设视角">
-        <button type="button" data-preset="hyper" aria-pressed="true">双曲面条纹</button>
-        <button type="button" data-preset="rings" aria-pressed="false">同心圆条纹</button>
-        <button type="button" data-preset="oblique" aria-pressed="false">斜切截面</button>
+    <div class="panel-actions">
+      <div class="presets" role="group" aria-label="预设">
+        <button type="button" data-preset="rings" aria-pressed="true">同心圆条纹</button>
+        <button type="button" data-preset="dense" aria-pressed="false">密集圆环</button>
+        <button type="button" data-preset="sparse" aria-pressed="false">稀疏圆环</button>
         <button type="button" data-preset="reset" aria-pressed="false">恢复初始</button>
       </div>
-      <button class="btn" id="demoBtn" type="button"><span class="dot"></span><span id="demoLabel">播放演示动画</span></button>
+      <button class="btn" id="demoBtn" type="button"><span class="dot"></span><span id="demoLabel">播放演示：移动动镜</span></button>
       <button class="btn ghost" id="recBtn" type="button">录制 10 秒视频</button>
     </div>
-
-    <div class="formula">
-      <div><span class="eq">Δ</span> = <em>r₂ − r₁</em>　光程差</div>
-      <div><span class="eq">I</span> = 4<em>A²</em> cos²(πΔ/λ)</div>
-    </div>
-    <p class="note">同一光程差的空间点组成一个旋转双曲面。平面与光轴平行时截得双曲线，与光轴垂直时截得同心圆。</p>
-
-    <div class="foot">迈克尔逊干涉仪 · 非定域干涉<br>等光程差面 = 旋转双曲面族</div>
   </aside>
 </div>
 
@@ -286,14 +312,18 @@
    0. 状态
    ========================================================= */
 const P = {
-  d: 0.62, lam: 532, stilt: 0, sy: 0,
-  ph: 0.38, tilt: 0,
-  az: 38, el: 32, dist: 4.35,
-  bright: 1.0,
-  showPlane: true, showAxes: true, showSlices: true, autoRot: false
+  d: 240, lam: 589, fov: 8, bright: 1.0,
+  az: -38, el: 23, dist: 5.9,
+  showRays: true, showLabels: true, autoRot: false
 };
-const BOX = 1.18, PLANE = 0.70;
-const SLICE_N = 23, SLICE_STEP = 0.082, SLICE_HALF = 0.80;
+
+/* 场景尺寸（单位：任意长度单位，约等于 0.3 m 的光具座） */
+const ARM = 1.36;      // 臂长：分束镜到反射镜
+const HALF = 0.21;     // 镜片/分束板半边长
+const TABLE = -0.55;   // 台面高度
+const SRC_Z = -1.66;   // 光源位置
+const OUT_X = -1.62;   // 观察屏位置
+const PLATE_T = 0.012; // 板厚
 
 /* =========================================================
    1. 向量 / 矩阵
@@ -348,17 +378,192 @@ function wavelengthRGB(nm){
   const gamma=.8;
   const c=[Math.pow(r*f,gamma),Math.pow(g*f,gamma),Math.pow(b*f,gamma)];
   const mx=Math.max(...c,1e-4);
-  return c.map(v=>0.86*v/mx+0.14);
+  return c.map(v=>0.9*v/mx+0.10);
 }
 
 /* =========================================================
-   3. WebGL
+   3. 几何构建：所有零件烘焙进两个静态网格
+   ========================================================= */
+const OPAQUE={p:[],n:[],c:[]}, GLASS={p:[],n:[],c:[]};
+function tri(m,a,b,c,n,col){
+  m.p.push(a[0],a[1],a[2], b[0],b[1],b[2], c[0],c[1],c[2]);
+  for(let i=0;i<3;i++) m.n.push(n[0],n[1],n[2]);
+  for(let i=0;i<3;i++) m.c.push(col[0],col[1],col[2],col[3]);
+}
+function quad(m,a,b,c,d,n,col){ tri(m,a,b,c,n,col); tri(m,a,c,d,n,col); }
+
+/* 旋转：绕 y 轴 */
+function rotY(p,ang){
+  const s=Math.sin(ang),co=Math.cos(ang);
+  return [p[0]*co+p[2]*s, p[1], -p[0]*s+p[2]*co];
+}
+
+/* 长方体：中心 c，尺寸 s，可选绕 y 旋转 */
+function addBox(m,c,s,col,ry){
+  const x=s[0]/2,y=s[1]/2,z=s[2]/2;
+  const facesR=[
+    [[-x,-y,z],[x,-y,z],[x,y,z],[-x,y,z],[0,0,1]],
+    [[x,-y,-z],[-x,-y,-z],[-x,y,-z],[x,y,-z],[0,0,-1]],
+    [[x,-y,z],[x,-y,-z],[x,y,-z],[x,y,z],[1,0,0]],
+    [[-x,-y,-z],[-x,-y,z],[-x,y,z],[-x,y,-z],[-1,0,0]],
+    [[-x,y,z],[x,y,z],[x,y,-z],[-x,y,-z],[0,1,0]],
+    [[-x,-y,-z],[x,-y,-z],[x,-y,z],[-x,-y,z],[0,-1,0]]
+  ];
+  for(const f of facesR){
+    const pts=f.slice(0,4).map(p=>{
+      const q=[p[0]+c[0],p[1]+c[1],p[2]+c[2]];
+      if(ry) { const r=rotY([p[0],p[1],p[2]],ry); q[0]=r[0]+c[0]; q[2]=r[2]+c[2]; }
+      return q;
+    });
+    const nn=ry?rotY(f[4],ry):f[4];
+    quad(m,pts[0],pts[1],pts[2],pts[3],nn,col);
+  }
+}
+
+/* 圆环（垫圈）：轴向 x */
+function addRing(m,c,rIn,rOut,h,seg,col){
+  const hh=h/2;
+  const P3=(r,a,x)=>[c[0]+x,c[1]+r*Math.cos(a),c[2]+r*Math.sin(a)];
+  for(let i=0;i<seg;i++){
+    const a0=i/seg*Math.PI*2, a1=(i+1)/seg*Math.PI*2, am=(a0+a1)/2;
+    const nO=[0,Math.cos(am),Math.sin(am)];
+    quad(m,P3(rOut,a0,-hh),P3(rOut,a1,-hh),P3(rOut,a1,hh),P3(rOut,a0,hh),nO,col);
+    quad(m,P3(rIn,a1,-hh),P3(rIn,a0,-hh),P3(rIn,a0,hh),P3(rIn,a1,hh),[-nO[0],-nO[1],-nO[2]],col);
+    quad(m,P3(rIn,a0,hh),P3(rOut,a0,hh),P3(rOut,a1,hh),P3(rIn,a1,hh),[1,0,0],col);
+    quad(m,P3(rIn,a1,-hh),P3(rOut,a1,-hh),P3(rOut,a0,-hh),P3(rIn,a0,-hh),[-1,0,0],col);
+  }
+}
+
+/* 圆柱：中心 c，半径 r，高 h，轴向 axis(0/1/2)，侧面 seg 段 */
+function addCyl(m,c,r,h,seg,col,axis){
+  const hh=h/2;
+  function mk(u,v,w){
+    if(axis===0) return [c[0]+w*1, c[1]+u, c[2]+v];
+    if(axis===1) return [c[0]+u, c[1]+w, c[2]+v];
+    return [c[0]+u, c[1]+v, c[2]+w];
+  }
+  for(let i=0;i<seg;i++){
+    const a0=i/seg*Math.PI*2, a1=(i+1)/seg*Math.PI*2;
+    const p0=[Math.cos(a0)*r,Math.sin(a0)*r], p1=[Math.cos(a1)*r,Math.sin(a1)*r];
+    const n0=[Math.cos(a0),Math.sin(a0)], n1=[Math.cos(a1),Math.sin(a1)];
+    const A=mk(p0[0],p0[1],-hh), B=mk(p1[0],p1[1],-hh), C=mk(p1[0],p1[1],hh), D=mk(p0[0],p0[1],hh);
+    const nA=(axis===0)?[0,n0[0],n0[1]]:(axis===1)?[n0[0],0,n0[1]]:[n0[0],n0[1],0];
+    const nB=(axis===0)?[0,n1[0],n1[1]]:(axis===1)?[n1[0],0,n1[1]]:[n1[0],n1[1],0];
+    tri(m,A,B,C,nA,col); tri(m,A,C,D,nA,col);
+  }
+  const capN=(axis===0)?[1,0,0]:(axis===1)?[0,1,0]:[0,0,1];
+  for(const sgn of [-1,1]){
+    const cc=mk(0,0,sgn*hh);
+    for(let i=0;i<seg;i++){
+      const a0=i/seg*Math.PI*2, a1=(i+1)/seg*Math.PI*2;
+      const A=mk(Math.cos(a0)*r,Math.sin(a0)*r,sgn*hh);
+      const B=mk(Math.cos(a1)*r,Math.sin(a1)*r,sgn*hh);
+      const n=[capN[0]*sgn,capN[1]*sgn,capN[2]*sgn];
+      if(sgn>0) tri(m,cc,A,B,n,col); else tri(m,cc,B,A,n,col);
+    }
+  }
+}
+/* =========================================================
+   4. 搭台：真实光路零件
+   ========================================================= */
+const C_METAL=[0.135,0.155,0.185,1];
+const C_METAL2=[0.22,0.245,0.285,1];
+const C_MIRROR=[0.66,0.73,0.83,1];
+const C_DARK=[0.075,0.088,0.105,1];
+const C_GLASS=[0.42,0.60,0.78,0.26];
+const C_GLASS2=[0.52,0.66,0.80,0.17];
+
+function post(x,z,h){
+  addCyl(OPAQUE,[x,TABLE+0.007,z],0.062,0.014,14,C_METAL2,1);
+  addCyl(OPAQUE,[x,TABLE+0.007+h/2,z],0.019,h,10,C_METAL,1);
+}
+const POST_H=0.34;
+
+/* —— 光源（扩展光源：灯 + 扩束） —— */
+addBox(OPAQUE,[0,0,SRC_Z-0.16],[0.24,0.28,0.22],C_METAL);
+addCyl(OPAQUE,[0,0,SRC_Z-0.05],0.078,0.10,18,C_METAL2,2);
+addCyl(OPAQUE,[0,0,SRC_Z+0.002],0.072,0.010,18,[2.30,2.40,2.55,1],2);
+post(0,SRC_Z-0.16,POST_H);
+
+/* —— 分束镜 BS：45° 平板 —— */
+addBox(GLASS,[0,0,0],[2*HALF,2*HALF,PLATE_T],C_GLASS,-Math.PI/4);
+post(0,0,POST_H);
+
+/* —— 补偿板 CP：与分束镜平行，位于 M₂ 臂 —— */
+addBox(GLASS,[0.70,0,0],[2*HALF,2*HALF,PLATE_T],C_GLASS2,-Math.PI/4);
+post(0.70,0,POST_H);
+
+/* —— M₁ 定镜（z 轴臂） —— */
+addBox(OPAQUE,[0,0,ARM],[2*HALF,2*HALF,0.022],C_MIRROR);
+addBox(OPAQUE,[0,0,ARM+0.038],[2*HALF+0.035,2*HALF+0.035,0.052],C_DARK);
+post(0,ARM+0.04,POST_H);
+
+/* —— M₂ 动镜 + 测微器（x 轴臂） —— */
+addBox(OPAQUE,[ARM,0,0],[0.022,2*HALF,2*HALF],C_MIRROR);
+addBox(OPAQUE,[ARM+0.038,0,0],[0.052,2*HALF+0.035,2*HALF+0.035],C_DARK);
+addBox(OPAQUE,[ARM+0.095,0,0],[0.075,0.22,0.22],C_METAL);
+addCyl(OPAQUE,[ARM+0.165,0,0],0.040,0.08,16,C_METAL2,0);
+addCyl(OPAQUE,[ARM+0.225,0,0],0.058,0.026,24,C_METAL,0);
+post(ARM+0.095,0,POST_H);
+
+/* —— 透镜 + 观察屏（等倾条纹成在透镜焦面） —— */
+addCyl(GLASS,[OUT_X+0.055,0,0],0.300,0.010,48,[0.55,0.72,0.88,0.09],0);
+addRing(OPAQUE,[OUT_X+0.055,0,0],0.300,0.330,0.020,48,C_METAL);
+addBox(OPAQUE,[OUT_X-0.016,0,0],[0.028,0.74,0.74],C_DARK);
+post(OUT_X-0.016,0,POST_H);
+
+/* =========================================================
+   5. 光路：光源 → 分束镜 → 两臂 → 分束镜 → 观察屏
+   ========================================================= */
+const S_PT=[0,0,SRC_Z+0.01], BS=[0,0,0], M1P=[0,0,ARM-0.014];
+const M2P=[ARM-0.014,0,0], OUTP=[OUT_X+0.01,0,0];
+const off=(pts,dy)=>pts.map(p=>[p[0],p[1]+dy,p[2]]);
+const PATHS=[
+  {pts:[S_PT,[0,0,-0.9],BS],col:0,rad:0.0100},
+  {pts:off([BS,M1P],-0.0095),col:1,rad:0.0095},
+  {pts:off([M1P,BS],0.0095),col:1,rad:0.0095},
+  {pts:off([BS,[0.70,0,0],M2P],-0.0095),col:1,rad:0.0095},
+  {pts:off([M2P,[0.70,0,0],BS],0.0095),col:1,rad:0.0095},
+  {pts:[BS,OUTP],col:0,rad:0.0105}
+];
+function buildTube(pts,radius,sides){
+  const pos=[],t=[];
+  let acc=0;
+  for(let i=0;i<pts.length-1;i++){
+    const a=pts[i], b=pts[i+1];
+    const d=V.norm(V.sub(b,a));
+    const up=Math.abs(d[1])>0.9?[1,0,0]:[0,1,0];
+    const e1=V.norm(V.cross(d,up)), e2=V.cross(d,e1);
+    const len=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);
+    const ringA=[],ringB=[];
+    for(let k=0;k<=sides;k++){
+      const an=k/sides*Math.PI*2;
+      const o=V.add(V.mul(e1,Math.cos(an)*radius),V.mul(e2,Math.sin(an)*radius));
+      ringA.push(V.add(a,o)); ringB.push(V.add(b,o));
+    }
+    for(let k=0;k<sides;k++){
+      const p0=ringA[k],p1=ringA[k+1],p2=ringB[k+1],p3=ringB[k];
+      const t0=acc, t1=acc;
+      const t2=acc+len, t3=acc+len;
+      pos.push(...p0,...p1,...p2, ...p0,...p2,...p3);
+      t.push(t0,t1,t2, t0,t2,t3);
+    }
+    acc+=len;
+  }
+  return {pos:new Float32Array(pos),t:new Float32Array(t)};
+}
+const RAYS=[];
+for(const p of PATHS){
+  if(p.pts.length>1) RAYS.push({geo:buildTube(p.pts,p.rad||0.0055,6),col:p.col});
+}
+/* =========================================================
+   6. WebGL
    ========================================================= */
 const glCanvas=document.getElementById('gl');
-const secCanvas=document.getElementById('sec');
-const gl=glCanvas.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
-const secGL=secCanvas.getContext('webgl2',{antialias:false,alpha:false});
-if(!gl){
+const fieldCanvas=document.getElementById('field');
+const gl=glCanvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
+const fgl=fieldCanvas.getContext('webgl2',{antialias:true,alpha:false});
+if(!gl||!fgl){
   document.body.innerHTML='<div style="padding:40px;font-family:sans-serif;color:#ddd">当前浏览器不支持 WebGL2，请使用新版 Chrome / Edge。</div>';
   throw new Error('no webgl2');
 }
@@ -377,185 +582,196 @@ function program(ctx,vs,fs){
 }
 const FS_VS=`#version 300 es
 in vec2 aPos; out vec2 vUV;
-void main(){ vUV=aPos*.5+.5; gl_Position=vec4(aPos,0.,1.); }`;
+void main(){ vUV=aPos*0.5+0.5; gl_Position=vec4(aPos,0.0,1.0); }`;
 
-const FIELD=`
-void field(vec3 p,out float I,out float amp){
-  float r1=length(p-uS1), r2=length(p-uS2);
-  float a1=1.0/(r1+0.14), a2=1.0/(r2+0.14);
-  float s=a1*a1+a2*a2;
-  float c=2.0*a1*a2;
-  float ph=6.28318530718*(r1-r2)/uLambda;
-  I=clamp((s+c*cos(ph))/(s+c),0.0,1.0);
-  amp=1.0/(1.0+0.62*(r1+r2)*0.5);
-}`;
-
-/* 背景：光源光晕 + 光轴 */
-const BG_FS=`#version 300 es
+/* —— 实体 —— */
+const MESH_VS=`#version 300 es
+in vec3 aPos; in vec3 aNrm; in vec4 aCol;
+uniform mat4 uVP;
+out vec3 vN; out vec4 vC;
+void main(){ vN=aNrm; vC=aCol; gl_Position=uVP*vec4(aPos,1.0); }`;
+const MESH_FS=`#version 300 es
 precision highp float;
-in vec2 vUV; out vec4 fragColor;
-uniform vec3 uEye,uFwd,uRight,uUp,uS1,uS2,uTint,uBg;
-uniform float uTanF,uAspect,uShowAxis;
-float segDist(vec3 a,vec3 b,vec3 ro,vec3 rd){
-  vec3 ba=b-a, oa=ro-a;
-  float baba=dot(ba,ba), bard=dot(ba,rd), baoa=dot(ba,oa), rdoa=dot(rd,oa);
-  float den=baba-bard*bard;
-  float s=clamp((baoa-rdoa*bard)/max(den,1e-6),0.0,1.0);
-  float t=max(0.0,dot(a+ba*s-ro,rd));
-  return length(ro+rd*t-(a+ba*s));
-}
+in vec3 vN; in vec4 vC; out vec4 frag;
 void main(){
-  vec3 rd=normalize(uFwd+uRight*(vUV.x*2.0-1.0)*uAspect*uTanF+uUp*(vUV.y*2.0-1.0)*uTanF);
-  vec3 col=uBg;
-  if(uShowAxis>0.5){
-    float dl=segDist(uS1,uS2,uEye,rd);
-    col+=vec3(0.40,0.52,0.64)*smoothstep(0.006,0.0,dl)*0.30;
-  }
-  for(int i=0;i<2;i++){
-    vec3 s=(i==0)?uS1:uS2;
-    vec3 oc=s-uEye;
-    float tca=dot(oc,rd);
-    vec3 cp=uEye+rd*tca;
-    float dd=length(cp-s);
-    float core=smoothstep(0.017,0.004,dd);
-    float halo=0.0011/(dd*dd+0.0004);
-    col+=(uTint*1.9+vec3(0.45))*core+uTint*halo*0.30;
-  }
-  col=1.0-exp(-col*1.05);
-  col=pow(max(col,0.0),vec3(1.0/2.2));
-  fragColor=vec4(col,1.0);
+  vec3 N=normalize(vN);
+  vec3 key=normalize(vec3(-0.42,0.80,0.44));
+  vec3 fil=normalize(vec3(0.62,0.30,-0.72));
+  float k=max(dot(N,key),0.0);
+  float f=max(dot(N,fil),0.0);
+  vec3 V=normalize(vec3(0.5,0.55,0.66));
+  float rim=pow(1.0-max(dot(N,V),0.0),4.0);
+  vec3 col=vC.rgb*(0.16+0.95*k+0.42*f)+vec3(0.24,0.34,0.46)*rim*0.85;
+  frag=vec4(col,vC.a);
 }`;
 
-/* 切片 / 截平面 */
-const PANE_VS=`#version 300 es
-in vec2 aPos;
-uniform mat4 uVP; uniform vec3 uC,uX,uY; uniform float uHalf;
+/* —— 光流 —— */
+const FLOW_VS=`#version 300 es
+in vec3 aPos; in float aT;
+uniform mat4 uVP;
+out float vT;
+void main(){ vT=aT; gl_Position=uVP*vec4(aPos,1.0); }`;
+const FLOW_FS=`#version 300 es
+precision highp float;
+in float vT; out vec4 frag;
+uniform vec3 uCol; uniform float uTime,uAlpha;
+void main(){
+  float s=fract(vT*0.55-uTime*0.42);
+  float head=pow(s,9.0);
+  float tail=pow(s,2.2)*0.28;
+  float a=uAlpha*(0.26+tail+2.6*head);
+  frag=vec4(uCol*a,1.0);
+}`;
+
+/* —— 台面网格 —— */
+const GRID_VS=`#version 300 es
+in vec3 aPos;
+uniform mat4 uVP;
+out vec3 vP;
+void main(){ vP=aPos; gl_Position=uVP*vec4(aPos,1.0); }`;
+const GRID_FS=`#version 300 es
+precision highp float;
+in vec3 vP; out vec4 frag;
+void main(){
+  vec2 g=abs(fract(vP.xz*2.0+0.5)-0.5);
+  float l=1.0-smoothstep(0.0,fwidth(vP.x)*1.6+0.004,min(g.x,g.y));
+  float r=length(vP.xz);
+  float fade=1.0-smoothstep(0.9,2.25,r);
+  vec3 col=vec3(0.014,0.018,0.024)*fade;
+  col+=vec3(0.030,0.038,0.048)*fade;
+  col+=vec3(0.085,0.115,0.150)*l*fade*0.9;
+  frag=vec4(col,1.0);
+}`;
+
+/* —— 屏上条纹 —— */
+const RING_VS=`#version 300 es
+in vec3 aPos; in vec2 aUV;
+uniform mat4 uVP;
 out vec2 vUV;
-void main(){
-  vUV=aPos;
-  vec3 p=uC+uX*(aPos.x*uHalf)+uY*(aPos.y*uHalf);
-  gl_Position=uVP*vec4(p,1.0);
-}`;
-const PANE_FS=`#version 300 es
+void main(){ vUV=aUV; gl_Position=uVP*vec4(aPos,1.0); }`;
+const RING_FS=`#version 300 es
 precision highp float;
-in vec2 vUV; out vec4 fragColor;
-uniform vec3 uS1,uS2,uTint;
-uniform float uLambda,uHalf,uMain,uBright,uAlpha;
-uniform vec3 uC,uX,uY;
-${FIELD}
+in vec2 vUV; out vec4 frag;
+uniform float uD,uLam,uFov,uBright;
+uniform vec3 uTint;
 void main(){
-  float e=max(abs(vUV.x),abs(vUV.y));
-  if(uMain>0.5 && e>1.0) discard;
-  vec3 p=uC+uX*(vUV.x*uHalf)+uY*(vUV.y*uHalf);
-  float I,amp; field(p,I,amp);
-  float k=pow(I,5.0);
-  float edge=smoothstep(1.0,0.93,e);
-  if(uMain>0.5){
-    vec3 surf=vec3(0.004,0.007,0.011)+uTint*k*(0.44+0.30*amp)*uBright;
-    float b=1.0-smoothstep(0.0,0.015,min(1.0-abs(vUV.x),1.0-abs(vUV.y)));
-    surf+=vec3(0.62,0.72,0.84)*b*0.5;
-    fragColor=vec4(surf,0.96);
-  }else{
-    float rad=length(vUV);
-    float soft=smoothstep(1.0,0.72,rad);
-    float kk=pow(I,5.0)*amp*amp*soft*soft;
-    fragColor=vec4(uTint*kk*(3.1+0.5*amp)*uBright*uAlpha,1.0);
-  }
+  float rho=length(vUV);
+  float th=rho*radians(uFov);
+  float m=2.0*uD*1000.0/uLam*cos(th);
+  float c=0.5+0.5*cos(6.28318530718*m);
+  float I=pow(c,1.6);
+  I=mix(I,0.42,clamp(fwidth(m)*2.4-0.62,0.0,1.0));
+  float e=1.0-smoothstep(0.97,1.0,rho);
+  vec3 col=vec3(0.010,0.014,0.020)+uTint*I*uBright*1.05;
+  frag=vec4(col*e,1.0);
 }`;
 
-const SEC_FS=`#version 300 es
+/* —— 左侧大视场 —— */
+const FIELD_FS=`#version 300 es
 precision highp float;
-in vec2 vUV; out vec4 fragColor;
-uniform vec3 uS1,uS2,uN,uE1,uE2,uTint;
-uniform float uH,uLambda,uBright;
-uniform int uHasCross;
-uniform vec2 uCross;
-const float HALF=${PLANE.toFixed(3)};
-${FIELD}
+in vec2 vUV; out vec4 frag;
+uniform float uD,uLam,uFov,uBright;
+uniform vec3 uTint;
 void main(){
-  vec2 p=vUV*2.0-1.0;
-  vec3 q=uN*uH+uE1*(p.x*HALF)+uE2*(p.y*HALF);
-  float I,amp; field(q,I,amp);
-  float k=pow(I,5.0);
-  vec3 col=vec3(0.004,0.006,0.009)+uTint*k*(0.78+0.34*amp)*uBright;
-  float edge=1.0-smoothstep(0.0,1.5*fwidth(p.x),min(1.0-abs(p.x),1.0-abs(p.y)));
-  col+=vec3(0.55,0.65,0.78)*edge*0.30;
-  if(uHasCross>0){
-    float d=length(p-uCross);
-    col+=vec3(0.85,0.9,0.96)*smoothstep(0.008,0.0,d)*0.8;
-    col+=vec3(0.65,0.75,0.85)*smoothstep(0.008,0.0,abs(d-0.035))*0.35;
-  }
-  col=1.0-exp(-col*1.1);
+  vec2 uv=vUV*2.0-1.0;
+  float rho=length(uv);
+  float th=rho*radians(uFov);
+  float m=2.0*uD*1000.0/uLam*cos(th);
+  float c=0.5+0.5*cos(6.28318530718*m);
+  float I=pow(c,1.55);
+  float mask=1.0-smoothstep(0.975,1.0,rho);
+  vec3 col=vec3(0.0035,0.0055,0.0085);
+  col+=uTint*I*uBright*mask*1.02;
+  col+=vec3(0.05,0.07,0.09)*mask*(1.0-smoothstep(0.0,0.55,rho));
+  col+=vec3(0.13,0.17,0.22)*(1.0-smoothstep(0.0,0.0045,abs(rho-1.0)));
+  col=1.0-exp(-col*1.2);
   col=pow(max(col,0.0),vec3(1.0/2.2));
-  fragColor=vec4(col,1.0);
+  frag=vec4(col,1.0);
 }`;
 
-const LINE_VS=`#version 300 es
-in vec3 aPos; uniform mat4 uVP;
-void main(){ gl_Position=uVP*vec4(aPos,1.0); }`;
-const LINE_FS=`#version 300 es
-precision highp float; out vec4 fragColor; uniform vec4 uColor;
-void main(){ fragColor=uColor; }`;
+const meshProg=program(gl,MESH_VS,MESH_FS);
+const flowProg=program(gl,FLOW_VS,FLOW_FS);
+const gridProg=program(gl,GRID_VS,GRID_FS);
+const ringProg=program(gl,RING_VS,RING_FS);
+const fieldProg=program(fgl,FS_VS,FIELD_FS);
+/* =========================================================
+   7. 缓冲区
+   ========================================================= */
+function makeMeshBuf(m){
+  const b={count:m.p.length/3};
+  const mk=arr=>{
+    const o=gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER,o);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(arr),gl.STATIC_DRAW);
+    return o;
+  };
+  b.pos=mk(m.p); b.nrm=mk(m.n); b.col=mk(m.c);
+  return b;
+}
+const bufOpaque=makeMeshBuf(OPAQUE);
+const bufGlass=makeMeshBuf(GLASS);
 
-const bgProg=program(gl,FS_VS,BG_FS);
-const paneProg=program(gl,PANE_VS,PANE_FS);
-const lineProg=program(gl,LINE_VS,LINE_FS);
-const secProg=program(secGL,FS_VS,SEC_FS);
+function bindMesh(p,b){
+  const a=gl.getAttribLocation(p,'aPos'), n=gl.getAttribLocation(p,'aNrm'), c=gl.getAttribLocation(p,'aCol');
+  gl.bindBuffer(gl.ARRAY_BUFFER,b.pos); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a,3,gl.FLOAT,false,0,0);
+  gl.bindBuffer(gl.ARRAY_BUFFER,b.nrm); gl.enableVertexAttribArray(n); gl.vertexAttribPointer(n,3,gl.FLOAT,false,0,0);
+  gl.bindBuffer(gl.ARRAY_BUFFER,b.col); gl.enableVertexAttribArray(c); gl.vertexAttribPointer(c,4,gl.FLOAT,false,0,0);
+}
 
-const quad=gl.createBuffer();
-gl.bindBuffer(gl.ARRAY_BUFFER,quad);
+/* 台面 */
+const gridBuf=gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER,gridBuf);
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([
+  -2.3,TABLE,-2.3,  2.3,TABLE,-2.3,  2.3,TABLE,2.3,
+  -2.3,TABLE,-2.3,  2.3,TABLE,2.3,  -2.3,TABLE,2.3
+]),gl.STATIC_DRAW);
+
+/* 观察屏上的条纹面 */
+const SR=0.36;
+const ringBuf=gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER,ringBuf);
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([
+  OUT_X+0.004,-SR,-SR, -1,-1,
+  OUT_X+0.004, SR,-SR,  1,-1,
+  OUT_X+0.004, SR, SR,  1, 1,
+  OUT_X+0.004,-SR,-SR, -1,-1,
+  OUT_X+0.004, SR, SR,  1, 1,
+  OUT_X+0.004,-SR, SR, -1, 1,
+  OUT_X-0.030,-SR,-SR, -1,-1,
+  OUT_X-0.030, SR,-SR,  1,-1,
+  OUT_X-0.030, SR, SR,  1, 1,
+  OUT_X-0.030,-SR,-SR, -1,-1,
+  OUT_X-0.030, SR, SR,  1, 1,
+  OUT_X-0.030,-SR, SR, -1, 1
+]),gl.STATIC_DRAW);
+
+/* 光路管 */
+const rayBufs=RAYS.map(r=>{
+  const b={count:r.geo.t.length,col:r.col};
+  b.pos=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b.pos);
+  gl.bufferData(gl.ARRAY_BUFFER,r.geo.pos,gl.STATIC_DRAW);
+  b.t=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b.t);
+  gl.bufferData(gl.ARRAY_BUFFER,r.geo.t,gl.STATIC_DRAW);
+  return b;
+});
+
+/* 全屏三角形 */
+const quadBuf=gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER,quadBuf);
 gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
-const secQuad=secGL.createBuffer();
-secGL.bindBuffer(secGL.ARRAY_BUFFER,secQuad);
-secGL.bufferData(secGL.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),secGL.STATIC_DRAW);
-
-const paneQuad=gl.createBuffer();
-gl.bindBuffer(gl.ARRAY_BUFFER,paneQuad);
-gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
-
-/* 坐标轴 + 线框 */
-const lineVerts=[];
-function seg(a,b){lineVerts.push(...a,...b);}
-const A=BOX*1.26;
-seg([-A,0,0],[A,0,0]);
-seg([0,-A,0],[0,A,0]);
-seg([0,0,-A],[0,0,A]);
-const B=BOX;
-const c=[[-B,-B,-B],[B,-B,-B],[B,B,-B],[-B,B,-B],[-B,-B,B],[B,-B,B],[B,B,B],[-B,B,B]];
-const ce=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
-for(const [i,j] of ce) seg(c[i],c[j]);
-const lineBuf=gl.createBuffer();
-gl.bindBuffer(gl.ARRAY_BUFFER,lineBuf);
-gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(lineVerts),gl.STATIC_DRAW);
+const fieldQuadBuf=fgl.createBuffer();
+fgl.bindBuffer(fgl.ARRAY_BUFFER,fieldQuadBuf);
+fgl.bufferData(fgl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),fgl.STATIC_DRAW);
 
 /* =========================================================
-   4. 几何
+   8. 相机 / 渲染
    ========================================================= */
-function geom(){
-  const t=P.stilt*Math.PI/180;
-  const axis=[0,Math.sin(t),Math.cos(t)];
-  const mid=[0,P.sy,0];
-  const s1=V.sub(mid,V.mul(axis,P.d/2));
-  const s2=V.add(mid,V.mul(axis,P.d/2));
-  const tt=P.tilt*Math.PI/180;
-  const n=V.norm([0,Math.cos(tt),Math.sin(tt)]);
-  const e1=[1,0,0];
-  const e2=V.norm(V.cross(n,e1));
-  return {s1,s2,n,e1,e2,h:P.ph,axis,mid};
-}
 function camera(){
   const az=P.az*Math.PI/180, el=P.el*Math.PI/180;
   const dir=[Math.cos(el)*Math.cos(az),Math.sin(el),Math.cos(el)*Math.sin(az)];
-  const eye=V.mul(dir,P.dist);
-  const fwd=V.norm(V.mul(dir,-1));
-  const right=V.norm(V.cross(fwd,[0,1,0]));
-  const up=V.cross(right,fwd);
-  return {eye,fwd,right,up};
+  return {eye:V.mul(dir,P.dist),fwd:V.norm(V.mul(dir,-1))};
 }
-
-/* =========================================================
-   5. 渲染
-   ========================================================= */
+const FIT_REF=5.9, FIT_W=4.35, FIT_H=2.05;
 let dpr=Math.min(window.devicePixelRatio||1,1.75);
 function sizeCanvas(cv){
   const r=cv.getBoundingClientRect();
@@ -564,220 +780,212 @@ function sizeCanvas(cv){
   if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;return true;}
   return false;
 }
-const FOV=38*Math.PI/180;
 
-function draw(){
-  const G=geom(), C=camera(), tint=wavelengthRGB(P.lam);
-  const W=glCanvas.width, H=glCanvas.height;
-  const aspect=W/H;
-  const proj=perspective(FOV,aspect,0.1,60);
-  const vp=mul(proj,lookAt(C.eye,[0,0,0],[0,1,0]));
+function draw(now){
+  now=now||performance.now();
+  const C=camera(), tint=wavelengthRGB(P.lam);
+  const W=glCanvas.width,H=glCanvas.height;
   gl.viewport(0,0,W,H);
+  gl.clearColor(0.008,0.011,0.016,1);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthMask(true);
+  gl.disable(gl.BLEND);
+  const aspect=W/H;
+  const need=Math.max(FIT_H,FIT_W/aspect);
+  const fovY=2*Math.atan(need/(2*FIT_REF));
+  const vp=mul(perspective(fovY,aspect,0.05,80),lookAt(C.eye,[0,0.02,-0.14],[0,1,0]));
 
-  /* 背景 / 光源 / 光轴 */
-  gl.useProgram(bgProg);
-  gl.bindBuffer(gl.ARRAY_BUFFER,quad);
-  const aBg=gl.getAttribLocation(bgProg,'aPos');
-  gl.enableVertexAttribArray(aBg);
-  gl.vertexAttribPointer(aBg,2,gl.FLOAT,false,0,0);
-  const UB=n=>gl.getUniformLocation(bgProg,n);
-  gl.uniform3fv(UB('uEye'),C.eye);
-  gl.uniform3fv(UB('uFwd'),C.fwd);
-  gl.uniform3fv(UB('uRight'),C.right);
-  gl.uniform3fv(UB('uUp'),C.up);
-  gl.uniform1f(UB('uTanF'),Math.tan(FOV/2));
-  gl.uniform1f(UB('uAspect'),aspect);
-  gl.uniform3fv(UB('uS1'),G.s1);
-  gl.uniform3fv(UB('uS2'),G.s2);
-  gl.uniform3fv(UB('uTint'),tint);
-  gl.uniform3fv(UB('uBg'),[0.0016,0.0024,0.0036]);
-  gl.uniform1f(UB('uShowAxis'),1);
-  gl.drawArrays(gl.TRIANGLES,0,3);
+  /* 台面 */
+  gl.useProgram(gridProg);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gridBuf);
+  const aG=gl.getAttribLocation(gridProg,'aPos');
+  gl.enableVertexAttribArray(aG); gl.vertexAttribPointer(aG,3,gl.FLOAT,false,0,0);
+  gl.uniformMatrix4fv(gl.getUniformLocation(gridProg,'uVP'),false,vp);
+  gl.drawArrays(gl.TRIANGLES,0,6);
 
-  /* 分层切片 */
-  gl.useProgram(paneProg);
-  gl.bindBuffer(gl.ARRAY_BUFFER,paneQuad);
-  const aP=gl.getAttribLocation(paneProg,'aPos');
-  gl.enableVertexAttribArray(aP);
-  gl.vertexAttribPointer(aP,2,gl.FLOAT,false,0,0);
-  const UP=n=>gl.getUniformLocation(paneProg,n);
-  gl.uniformMatrix4fv(UP('uVP'),false,vp);
-  gl.uniform3fv(UP('uS1'),G.s1);
-  gl.uniform3fv(UP('uS2'),G.s2);
-  gl.uniform3fv(UP('uTint'),tint);
-  gl.uniform1f(UP('uLambda'),0.105*(P.lam/550));
-  gl.uniform1f(UP('uBright'),P.bright);
-  const ax=G.axis;
-  const sx=V.norm(V.cross(ax,[0,1,0]));
-  const sy=V.norm(V.cross(ax,sx));
-  gl.uniform3fv(UP('uX'),sx);
-  gl.uniform3fv(UP('uY'),sy);
-  if(P.showSlices){
-    gl.enable(gl.BLEND);
+  /* 不透明零件 */
+  gl.useProgram(meshProg);
+  gl.uniformMatrix4fv(gl.getUniformLocation(meshProg,'uVP'),false,vp);
+  bindMesh(meshProg,bufOpaque);
+  gl.drawArrays(gl.TRIANGLES,0,bufOpaque.count);
+
+  /* 观察屏条纹 */
+  gl.useProgram(ringProg);
+  gl.bindBuffer(gl.ARRAY_BUFFER,ringBuf);
+  const aR=gl.getAttribLocation(ringProg,'aPos'), aRU=gl.getAttribLocation(ringProg,'aUV');
+  gl.enableVertexAttribArray(aR); gl.vertexAttribPointer(aR,3,gl.FLOAT,false,20,0);
+  gl.enableVertexAttribArray(aRU); gl.vertexAttribPointer(aRU,2,gl.FLOAT,false,20,12);
+  gl.uniformMatrix4fv(gl.getUniformLocation(ringProg,'uVP'),false,vp);
+  gl.uniform1f(gl.getUniformLocation(ringProg,'uD'),P.d);
+  gl.uniform1f(gl.getUniformLocation(ringProg,'uLam'),P.lam);
+  gl.uniform1f(gl.getUniformLocation(ringProg,'uFov'),P.fov);
+  gl.uniform1f(gl.getUniformLocation(ringProg,'uBright'),P.bright);
+  gl.uniform3fv(gl.getUniformLocation(ringProg,'uTint'),tint);
+  gl.drawArrays(gl.TRIANGLES,0,12);
+
+  /* 玻璃件 */
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  gl.depthMask(false);
+  gl.useProgram(meshProg);
+  bindMesh(meshProg,bufGlass);
+  gl.drawArrays(gl.TRIANGLES,0,bufGlass.count);
+
+  /* 光路 */
+  if(P.showRays){
     gl.blendFunc(gl.ONE,gl.ONE);
-    gl.uniform1f(UP('uMain'),0);
-    gl.uniform1f(UP('uHalf'),SLICE_HALF);
-    gl.uniform1f(UP('uAlpha'),0.135);
-    for(let k=0;k<SLICE_N;k++){
-      const off=(k-(SLICE_N-1)/2)*SLICE_STEP;
-      const cc=V.add(G.mid,V.mul(ax,off));
-      gl.uniform3fv(UP('uC'),cc);
-      gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+    gl.useProgram(flowProg);
+    gl.uniformMatrix4fv(gl.getUniformLocation(flowProg,'uVP'),false,vp);
+    gl.uniform1f(gl.getUniformLocation(flowProg,'uTime'),now/1000);
+    for(const b of rayBufs){
+      const aP=gl.getAttribLocation(flowProg,'aPos'), aT=gl.getAttribLocation(flowProg,'aT');
+      gl.bindBuffer(gl.ARRAY_BUFFER,b.pos); gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP,3,gl.FLOAT,false,0,0);
+      gl.bindBuffer(gl.ARRAY_BUFFER,b.t); gl.enableVertexAttribArray(aT); gl.vertexAttribPointer(aT,1,gl.FLOAT,false,0,0);
+      const c=b.col===0?tint:[0.50*tint[0]+0.30,0.58*tint[1]+0.34,0.70*tint[2]+0.30];
+      gl.uniform3fv(gl.getUniformLocation(flowProg,'uCol'),c);
+      gl.uniform1f(gl.getUniformLocation(flowProg,'uAlpha'),0.55);
+      gl.drawArrays(gl.TRIANGLES,0,b.count);
     }
   }
-
-  /* 截平面 */
-  if(P.showPlane){
-    gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-    gl.uniform1f(UP('uMain'),1);
-    gl.uniform1f(UP('uHalf'),PLANE);
-    gl.uniform1f(UP('uAlpha'),0.96);
-    gl.uniform3fv(UP('uC'),V.mul(G.n,G.h));
-    gl.uniform3fv(UP('uX'),G.e1);
-    gl.uniform3fv(UP('uY'),G.e2);
-    gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
-  }
+  gl.depthMask(true);
   gl.disable(gl.BLEND);
 
-  /* 坐标轴与线框 */
-  if(P.showAxes){
-    gl.useProgram(lineProg);
-    gl.bindBuffer(gl.ARRAY_BUFFER,lineBuf);
-    const aL=gl.getAttribLocation(lineProg,'aPos');
-    gl.enableVertexAttribArray(aL);
-    gl.vertexAttribPointer(aL,3,gl.FLOAT,false,0,0);
-    gl.uniformMatrix4fv(gl.getUniformLocation(lineProg,'uVP'),false,vp);
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-    gl.uniform4f(gl.getUniformLocation(lineProg,'uColor'),0.42,0.52,0.62,0.55);
-    gl.drawArrays(gl.LINES,0,6);
-    gl.uniform4f(gl.getUniformLocation(lineProg,'uColor'),0.30,0.39,0.49,0.14);
-    gl.drawArrays(gl.LINES,6,lineVerts.length/3-6);
-    gl.disable(gl.BLEND);
-  }
-
-  drawSection(G,tint);
-  updateLabels(G,C,vp);
+  drawField(tint);
+  updateLabels(vp);
 }
 
-function drawSection(G,tint){
-  if(!secGL) return;
-  sizeCanvas(secCanvas);
-  const W=secCanvas.width,H=secCanvas.height;
-  secGL.viewport(0,0,W,H);
-  secGL.useProgram(secProg);
-  secGL.bindBuffer(secGL.ARRAY_BUFFER,secQuad);
-  const al=secGL.getAttribLocation(secProg,'aPos');
-  secGL.enableVertexAttribArray(al);
-  secGL.vertexAttribPointer(al,2,secGL.FLOAT,false,0,0);
-  const U=n=>secGL.getUniformLocation(secProg,n);
-  secGL.uniform3fv(U('uS1'),G.s1);
-  secGL.uniform3fv(U('uS2'),G.s2);
-  secGL.uniform3fv(U('uN'),G.n);
-  secGL.uniform3fv(U('uE1'),G.e1);
-  secGL.uniform3fv(U('uE2'),G.e2);
-  secGL.uniform3fv(U('uTint'),tint);
-  secGL.uniform1f(U('uH'),G.h);
-  secGL.uniform1f(U('uLambda'),0.105*(P.lam/550));
-  secGL.uniform1f(U('uBright'),Math.min(P.bright,1.5));
-
-  const dn=V.dot(G.n,G.axis);
-  let has=0,cx=0,cy=0;
-  if(Math.abs(dn)>1e-4){
-    const t=(G.h-V.dot(G.n,G.mid))/dn;
-    const p=V.add(G.mid,V.mul(G.axis,t));
-    const q=V.sub(p,V.mul(G.n,G.h));
-    const u=V.dot(q,G.e1)/PLANE, v=V.dot(q,G.e2)/PLANE;
-    if(Math.abs(u)<1&&Math.abs(v)<1){has=1;cx=u;cy=v;}
-  }
-  secGL.uniform1i(U('uHasCross'),has);
-  secGL.uniform2f(U('uCross'),cx,cy);
-  secGL.drawArrays(secGL.TRIANGLES,0,3);
+function drawField(tint){
+  sizeCanvas(fieldCanvas);
+  const W=fieldCanvas.width,H=fieldCanvas.height;
+  fgl.viewport(0,0,W,H);
+  fgl.useProgram(fieldProg);
+  fgl.bindBuffer(fgl.ARRAY_BUFFER,fieldQuadBuf);
+  const a=fgl.getAttribLocation(fieldProg,'aPos');
+  fgl.enableVertexAttribArray(a);
+  fgl.vertexAttribPointer(a,2,fgl.FLOAT,false,0,0);
+  fgl.uniform1f(fgl.getUniformLocation(fieldProg,'uD'),P.d);
+  fgl.uniform1f(fgl.getUniformLocation(fieldProg,'uLam'),P.lam);
+  fgl.uniform1f(fgl.getUniformLocation(fieldProg,'uFov'),P.fov);
+  fgl.uniform1f(fgl.getUniformLocation(fieldProg,'uBright'),P.bright);
+  fgl.uniform3fv(fgl.getUniformLocation(fieldProg,'uTint'),tint);
+  fgl.drawArrays(fgl.TRIANGLES,0,3);
 }
 
 /* =========================================================
-   6. 标签
+   9. 标注
    ========================================================= */
 const labelsEl=document.getElementById('labels');
-const labDefs=[
-  {t:'x',p:[A+0.10,0,0],cls:'lab'},
-  {t:'y',p:[0,A+0.10,0],cls:'lab'},
-  {t:'z',p:[0,0,A+0.10],cls:'lab'},
-  {t:'S₁',p:null,cls:'lab src'},
-  {t:'S₂',p:null,cls:'lab src'}
+const LABC=[
+  {t:'扩展光源',p:[0,0.30,SRC_Z-0.16],ox:40,oy:-44},
+  {t:'分束镜 BS',p:[0,HALF+0.16,0],ox:0,oy:-54},
+  {t:'补偿板 CP',p:[0.70,HALF+0.16,0],ox:0,oy:-74},
+  {t:'M₁ 定镜',p:[0,HALF+0.14,ARM],ox:-58,oy:-6},
+  {t:'M₂ 动镜',p:[ARM,HALF+0.14,0],ox:-62,oy:10},
+  {t:'观察屏 · 毛玻璃',p:[OUT_X,0.46,0],ox:0,oy:-30}
 ];
-const labNodes=labDefs.map(d=>{
+const SVGNS='http://www.w3.org/2000/svg';
+const leaderSvg=document.createElementNS(SVGNS,'svg');
+leaderSvg.setAttribute('class','leaders');
+labelsEl.appendChild(leaderSvg);
+const labNodes=LABC.map(d=>{
   const el=document.createElement('div');
-  el.className=d.cls; el.textContent=d.t;
+  el.className='lab'; el.textContent=d.t;
   labelsEl.appendChild(el);
-  return el;
+  const ln=document.createElementNS(SVGNS,'line');
+  ln.setAttribute('class','lead');
+  leaderSvg.appendChild(ln);
+  const dot=document.createElementNS(SVGNS,'circle');
+  dot.setAttribute('class','lead-dot');
+  dot.setAttribute('r','2.2');
+  leaderSvg.appendChild(dot);
+  return {el,ln,dot};
 });
-function updateLabels(G,C,vp){
+function updateLabels(vp){
   const rect=glCanvas.getBoundingClientRect();
-  const pts=[...labDefs.slice(0,3).map(d=>d.p),G.s1,G.s2];
-  pts.forEach((p,i)=>{
-    const x=p[0],y=p[1],z=p[2];
-    const cx=vp[0]*x+vp[4]*y+vp[8]*z+vp[12];
-    const cy=vp[1]*x+vp[5]*y+vp[9]*z+vp[13];
-    const cw=vp[3]*x+vp[7]*y+vp[11]*z+vp[15];
-    const el=labNodes[i];
-    if(cw<=0.001){el.style.display='none';return;}
-    el.style.display='';
-    el.style.left=((cx/cw*.5+.5)*rect.width)+'px';
-    el.style.top=((1-(cy/cw*.5+.5))*rect.height)+'px';
-    if(i>=3){
-      el.innerHTML='<i>'+(i===3?'−':'+')+'</i> S'+(i===3?'₁':'₂');
+  if(!P.showLabels){
+    labNodes.forEach(({el,ln,dot})=>{
+      el.style.display='none';ln.style.display='none';dot.style.display='none';
+    });
+    return;
+  }
+  const k=Math.max(0.72,Math.min(1.15,rect.width/900));
+  const items=[];
+  LABC.forEach((d,i)=>{
+    const {el,ln,dot}=labNodes[i];
+    const p=d.p;
+    const cx=vp[0]*p[0]+vp[4]*p[1]+vp[8]*p[2]+vp[12];
+    const cy=vp[1]*p[0]+vp[5]*p[1]+vp[9]*p[2]+vp[13];
+    const cw=vp[3]*p[0]+vp[7]*p[1]+vp[11]*p[2]+vp[15];
+    if(cw<=0.001){el.style.display='none';ln.style.display='none';dot.style.display='none';return;}
+    const sx=(cx/cw*0.5+0.5)*rect.width;
+    const sy=(1-(cy/cw*0.5+0.5))*rect.height;
+    const tx=sx+(d.ox||0)*k, ty=sy+(d.oy||0)*k;
+    el.style.display='';ln.style.display='';dot.style.display='';
+    el.style.left=tx+'px';
+    el.style.top=ty+'px';
+    dot.setAttribute('cx',sx);dot.setAttribute('cy',sy);
+    items.push({el,ln,sx,sy,tx,ty,w:el.offsetWidth||60,h:el.offsetHeight||16});
+  });
+  /* 标签互相挤开，避免小窗口下叠字 */
+  for(let pass=0;pass<3;pass++){
+    for(let a=0;a<items.length;a++)for(let b=a+1;b<items.length;b++){
+      const A=items[a],B=items[b];
+      const dx=Math.abs(A.tx-B.tx), dy=Math.abs(A.ty-B.ty);
+      const ox=(A.w+B.w)/2+8, oy=(A.h+B.h)/2+4;
+      if(dx<ox&&dy<oy){
+        const push=(oy-dy)/2+0.5;
+        const dir=B.ty>=A.ty?1:-1;
+        B.ty+=push*dir; A.ty-=push*dir;
+      }
     }
+  }
+  items.forEach(it=>{
+    it.ty=Math.max(14,Math.min(rect.height-12,it.ty));
+    it.el.style.top=it.ty+'px';
+    it.ln.setAttribute('x1',it.sx);it.ln.setAttribute('y1',it.sy);
+    it.ln.setAttribute('x2',it.tx);it.ln.setAttribute('y2',it.ty);
   });
 }
-
 /* =========================================================
-   7. 界面
+   10. 界面
    ========================================================= */
 const fmt=(v,n=2)=>v.toFixed(n);
 const els={};
-['d','lam','stilt','sy','ph','tilt','az','el','dist','bright'].forEach(k=>{
-  els[k]=document.getElementById(k);
-});
+['d','lam','fov','az','el','dist','bright'].forEach(k=>{els[k]=document.getElementById(k);});
 function pct(input){return (input.value-input.min)/(input.max-input.min)*100;}
-let activePreset='hyper';
+let activePreset='rings';
 
 function syncUI(){
   Object.keys(els).forEach(k=>{els[k].value=P[k];});
-  document.getElementById('o-d').textContent=fmt(P.d);
+  document.getElementById('o-d').textContent=fmt(P.d,2)+' µm';
   document.getElementById('o-lam').textContent=P.lam+' nm';
-  document.getElementById('o-stilt').textContent=P.stilt+'°';
-  document.getElementById('o-sy').textContent=fmt(P.sy);
-  document.getElementById('o-ph').textContent=fmt(P.ph);
-  document.getElementById('o-tilt').textContent=P.tilt+'°';
+  document.getElementById('o-fov').textContent=fmt(P.fov,1)+'°';
   document.getElementById('o-az').textContent=Math.round(P.az)+'°';
   document.getElementById('o-el').textContent=Math.round(P.el)+'°';
-  document.getElementById('o-dist').textContent=fmt(P.dist);
-  document.getElementById('o-bright').textContent=fmt(P.bright);
+  document.getElementById('o-dist').textContent=fmt(P.dist,2);
+  document.getElementById('o-bright').textContent=fmt(P.bright,2);
   Object.keys(els).forEach(k=>{
     const f=document.getElementById('f-'+k);
     if(f)f.style.width=pct(els[k])+'%';
   });
-  const G=geom();
+  const m0=2*P.d*1000/P.lam;
+  const cosT=Math.cos(P.fov*Math.PI/180);
+  const n=Math.max(0,Math.floor(m0)-Math.floor(m0*cosT));
+  document.getElementById('v-m0').textContent=fmt(m0,1);
+  document.getElementById('v-n').textContent=n;
+  document.getElementById('v-2d').innerHTML=fmt(2*P.d,1)+'<em>µm</em>';
+  document.getElementById('v-fov').innerHTML=fmt(P.fov,1)+'<em>°</em>';
   document.getElementById('coords').innerHTML=
-    `<div><span class="k">S₁</span> (<b>${fmt(G.s1[0])}</b>, <b>${fmt(G.s1[1])}</b>, <b>${fmt(G.s1[2])}</b>)</div>`+
-    `<div><span class="k">S₂</span> (<b>${fmt(G.s2[0])}</b>, <b>${fmt(G.s2[1])}</b>, <b>${fmt(G.s2[2])}</b>)</div>`;
-  const meta=P.tilt===0?`y = ${fmt(P.ph)}`:P.tilt===90?`z = ${fmt(P.ph)}`:`n̂ ${fmt(P.ph)} · ${P.tilt}°`;
-  document.getElementById('secMeta').textContent=meta;
-  let dmin=1e9,dmax=-1e9;
-  for(let iu=-4;iu<=4;iu++)for(let iv=-4;iv<=4;iv++){
-    const p=V.add(V.mul(G.n,G.h),V.add(V.mul(G.e1,iu/4*PLANE),V.mul(G.e2,iv/4*PLANE)));
-    const d=(Math.hypot(p[0]-G.s1[0],p[1]-G.s1[1],p[2]-G.s1[2])-Math.hypot(p[0]-G.s2[0],p[1]-G.s2[1],p[2]-G.s2[2]));
-    if(d<dmin)dmin=d; if(d>dmax)dmax=d;
-  }
-  document.getElementById('secOrder').textContent='Δ '+fmt(dmin)+' – '+fmt(dmax);
+    `<div><span class="k">等效空气膜</span> 2d = <b>${fmt(2*P.d,1)} µm</b></div>`+
+    `<div><span class="k">中心级次</span> m₀ = <b>${fmt(m0,1)}</b>　<span class="k">最外环</span> m = <b>${fmt(m0*cosT,1)}</b></div>`+
+    `<div><span class="k">每移动</span> λ/2 = <b>${fmt(P.lam/2,1)} nm</b> <span class="k">，中心出一个环</span></div>`;
+  document.getElementById('showRays').checked=P.showRays;
+  document.getElementById('showLabels').checked=P.showLabels;
+  document.getElementById('autoRot').checked=P.autoRot;
   document.querySelectorAll('[data-preset]').forEach(b=>{
     b.setAttribute('aria-pressed', b.dataset.preset===activePreset?'true':'false');
   });
-  document.getElementById('showPlane').checked=P.showPlane;
-  document.getElementById('showAxes').checked=P.showAxes;
-  document.getElementById('showSlices').checked=P.showSlices;
-  document.getElementById('autoRot').checked=P.autoRot;
 }
 function onRange(k,val){
   P[k]=val; activePreset=null; syncUI(); requestRender();
@@ -788,16 +996,15 @@ Object.keys(els).forEach(k=>{
     if(k==='az'||k==='el'||k==='dist') stopDemo();
   });
 });
-document.getElementById('showPlane').addEventListener('change',e=>{P.showPlane=e.target.checked;requestRender();});
-document.getElementById('showAxes').addEventListener('change',e=>{P.showAxes=e.target.checked;requestRender();});
-document.getElementById('showSlices').addEventListener('change',e=>{P.showSlices=e.target.checked;requestRender();});
+document.getElementById('showRays').addEventListener('change',e=>{P.showRays=e.target.checked;requestRender();});
+document.getElementById('showLabels').addEventListener('change',e=>{P.showLabels=e.target.checked;requestRender();});
 document.getElementById('autoRot').addEventListener('change',e=>{P.autoRot=e.target.checked;requestRender();});
 
 const presets={
-  hyper:{d:0.62,lam:532,stilt:0,sy:0,ph:0.38,tilt:0,az:38,el:32,dist:4.35},
-  rings:{d:0.62,lam:532,stilt:0,sy:0,ph:-0.45,tilt:90,az:38,el:22,dist:4.2},
-  oblique:{d:0.72,lam:560,stilt:0,sy:0,ph:0.35,tilt:52,az:52,el:26,dist:4.2},
-  reset:{d:0.62,lam:532,stilt:0,sy:0,ph:0.38,tilt:0,az:38,el:32,dist:4.35}
+  rings:{d:240,lam:589,fov:8},
+  dense:{d:300,lam:589,fov:10},
+  sparse:{d:150,lam:589,fov:6},
+  reset:{d:240,lam:589,fov:8,az:-38,el:23,dist:5.9}
 };
 document.querySelectorAll('[data-preset]').forEach(btn=>{
   btn.addEventListener('click',()=>{
@@ -809,7 +1016,7 @@ document.querySelectorAll('[data-preset]').forEach(btn=>{
 });
 
 /* =========================================================
-   8. 交互
+   11. 交互
    ========================================================= */
 let dragging=false,lastX=0,lastY=0;
 glCanvas.addEventListener('pointerdown',e=>{
@@ -828,7 +1035,7 @@ glCanvas.addEventListener('pointerup',()=>{dragging=false;});
 glCanvas.addEventListener('pointercancel',()=>{dragging=false;});
 glCanvas.addEventListener('wheel',e=>{
   e.preventDefault();
-  P.dist=Math.max(1.8,Math.min(7,P.dist*Math.exp(e.deltaY*0.0011)));
+  P.dist=Math.max(2.2,Math.min(10,P.dist*Math.exp(e.deltaY*0.0011)));
   syncUI();requestRender();stopDemo();
 },{passive:false});
 glCanvas.addEventListener('dblclick',()=>{
@@ -840,21 +1047,20 @@ glCanvas.addEventListener('keydown',e=>{
   else if(e.key==='ArrowRight'){P.az+=step;}
   else if(e.key==='ArrowUp'){P.el=Math.min(80,P.el+step);}
   else if(e.key==='ArrowDown'){P.el=Math.max(-80,P.el-step);}
-  else if(e.key==='+'||e.key==='='){P.dist=Math.max(1.8,P.dist-0.15);}
-  else if(e.key==='-'){P.dist=Math.min(7,P.dist+0.15);}
+  else if(e.key==='+'||e.key==='='){P.dist=Math.max(2.2,P.dist-0.15);}
+  else if(e.key==='-'||e.key==='_'){P.dist=Math.min(10,P.dist+0.15);}
   else return;
   e.preventDefault();syncUI();requestRender();stopDemo();
 });
 
 /* =========================================================
-   9. 演示动画
+   12. 演示 / 调度
    ========================================================= */
-let demo={on:false,t0:0,base:null};
+let demo={on:false,t0:0};
 const demoBtn=document.getElementById('demoBtn');
 const demoLabel=document.getElementById('demoLabel');
 function startDemo(){
   demo.on=true; demo.t0=performance.now();
-  demo.base={az:P.az,el:P.el};
   demoLabel.textContent='停止演示';
   demoBtn.style.background='#2a2113';
   requestRender();
@@ -862,40 +1068,34 @@ function startDemo(){
 function stopDemo(){
   if(!demo.on)return;
   demo.on=false;
-  demoLabel.textContent='播放演示动画';
+  demoLabel.textContent='播放演示：移动动镜';
   demoBtn.style.background='';
 }
 demoBtn.addEventListener('click',()=>{demo.on?stopDemo():startDemo();});
 
-/* =========================================================
-   10. 渲染调度
-   ========================================================= */
-let needRender=true,lastFrame=performance.now();
+let needRender=true,lastFrame=performance.now(),animTime=performance.now();
 function requestRender(){needRender=true;}
 function frame(now){
   const dt=Math.min((now-lastFrame)/1000,0.05);
   lastFrame=now;
   if(demo.on){
     const t=(now-demo.t0)/1000;
-    P.az=demo.base.az+t*14;
-    P.el=demo.base.el+7*Math.sin(t*0.45);
-    P.ph=0.18+0.52*(0.5-0.5*Math.cos(t*0.55));
-    P.d=0.50+0.26*(0.5+0.5*Math.sin(t*0.42));
+    P.d=240+95*Math.cos(t*0.55);
     activePreset=null; needRender=true; syncUI();
-    if(t>32) stopDemo();
   }
   if(P.autoRot){P.az+=dt*9;needRender=true;syncUI();}
-  if(needRender){needRender=false;draw();}
+  if(P.showRays) needRender=true;
+  if(needRender||P.showRays){needRender=false;draw(now);}
   requestAnimationFrame(frame);
 }
 
-const ro=new ResizeObserver(()=>{sizeCanvas(glCanvas);sizeCanvas(secCanvas);needRender=true;});
+const ro=new ResizeObserver(()=>{sizeCanvas(glCanvas);sizeCanvas(fieldCanvas);needRender=true;});
 ro.observe(document.getElementById('view'));
-ro.observe(secCanvas);
+ro.observe(fieldCanvas);
 window.addEventListener('resize',()=>{needRender=true;});
 
 /* =========================================================
-   11. 录制
+   13. 录制
    ========================================================= */
 const recBtn=document.getElementById('recBtn');
 recBtn.addEventListener('click',()=>{
@@ -916,6 +1116,7 @@ recBtn.addEventListener('click',()=>{
     a.href=URL.createObjectURL(blob);
     a.download='michelson-3d.webm';
     a.click();
+    stopDemo();
     recBtn.dataset.busy='';
     recBtn.textContent='录制 10 秒视频';
   };
@@ -924,44 +1125,77 @@ recBtn.addEventListener('click',()=>{
   (function loop(){
     const el=performance.now()-t0;
     ctx.fillStyle='#04060a';ctx.fillRect(0,0,W,H);
+    const inset=430,pad=36;
+    const availW=W-inset-pad*2;
     const sw=glCanvas.width, sh=glCanvas.height;
-    const scale=Math.min(W/sw,H/sh);
-    ctx.drawImage(glCanvas,(W-sw*scale)/2,(H-sh*scale)/2,sw*scale,sh*scale);
-    const inset=300, pad=34;
-    const dx=W-pad-inset, dy=H-pad-inset;
-    ctx.drawImage(secCanvas,dx,dy,inset,inset);
-    ctx.strokeStyle='#1a232e';ctx.lineWidth=1;ctx.strokeRect(dx-.5,dy-.5,inset+1,inset+1);
+    const scale=Math.min(availW/sw,H/sh);
+    const ox=pad+(availW-sw*scale)/2;
+    ctx.drawImage(glCanvas,ox,(H-sh*scale)/2,sw*scale,sh*scale);
+    const dx=W-pad-inset, dy=(H-inset)/2;
+    ctx.drawImage(fieldCanvas,dx,dy,inset,inset);
+    ctx.strokeStyle='#1a232e';ctx.lineWidth=1;ctx.strokeRect(dx-0.5,dy-0.5,inset+1,inset+1);
     ctx.fillStyle='#8593a3';ctx.font='500 15px "Microsoft YaHei UI",sans-serif';
-    ctx.fillText('平面截面',dx,dy-12);
+    ctx.fillText('观察屏视场 · 等倾条纹',dx,dy-12);
     ctx.fillStyle='#e9eff5';ctx.font='600 26px "Microsoft YaHei UI",sans-serif';
-    ctx.fillText('迈克尔逊干涉仪 · 三维干涉场',pad,58);
+    ctx.fillText('迈克尔逊干涉仪',pad,58);
+    /* 把 HTML 标注与光路说明也画进视频 */
+    const gRect=glCanvas.getBoundingClientRect();
+    const k=sw*scale/gRect.width, oy=(H-sh*scale)/2;
+    ctx.textAlign='center';
+    ctx.font='500 15px "Microsoft YaHei UI",sans-serif';
+    document.querySelectorAll('.lab').forEach(elm=>{
+      if(elm.style.display==='none')return;
+      const r=elm.getBoundingClientRect();
+      ctx.fillStyle='#93a5b8';
+      ctx.fillText(elm.textContent,
+        ox+(r.left+r.width/2-gRect.left)*k,
+        oy+(r.top+r.height/2-gRect.top)*k);
+    });
+    ctx.textAlign='left';
+    ctx.fillStyle='#5d6a79';ctx.font='500 13px "Microsoft YaHei UI",sans-serif';
+    ctx.fillText('光路　光源 → 分束镜 → 两臂（M₁ / M₂）→ 分束镜 → 透镜 → 观察屏',pad,H-30);
     if(el<10000) requestAnimationFrame(loop); else rec.stop();
   })();
 });
 
 /* =========================================================
-   12. 启动
+   14. 全屏
    ========================================================= */
-sizeCanvas(glCanvas);sizeCanvas(secCanvas);
+const fsBtn=document.getElementById('fsBtn');
+fsBtn.addEventListener('click',async()=>{
+  try{
+    if(!document.fullscreenElement) await document.documentElement.requestFullscreen();
+    else await document.exitFullscreen();
+  }catch(e){}
+});
+document.addEventListener('fullscreenchange',()=>{
+  fsBtn.textContent=document.fullscreenElement?'退出全屏':'全屏演示';
+});
+
+/* =========================================================
+   15. 启动
+   ========================================================= */
+sizeCanvas(glCanvas);sizeCanvas(fieldCanvas);
 syncUI();
 requestAnimationFrame(frame);
 
 window.__P=P;
-window.__render=()=>{draw();};
-window.__apply=(o)=>{Object.assign(P,o);syncUI();draw();};
-window.__setDemoFrame=(s)=>{
-  P.az=24+70*Math.sin(s*0.5);
-  P.el=26+8*Math.sin(s*0.8);
-  P.ph=0.20+0.5*(0.5-0.5*Math.cos(s*0.8));
-  P.tilt=0;
-  P.d=0.50+0.3*(0.5+0.5*Math.sin(s*0.55));
-  syncUI();draw();
+window.__render=()=>{draw(performance.now());};
+window.__apply=o=>{Object.assign(P,o);syncUI();draw(performance.now());};
+window.__setDemoFrame=s=>{
+  P.d=240+95*Math.cos(s*0.55);
+  P.az=-38+20*Math.sin(s*0.6);
+  P.el=23+5*Math.sin(s*0.9);
+  syncUI();draw(performance.now());
 };
-window.__hideUI=(v)=>{
+window.__hideUI=v=>{
   document.querySelector('.panel').style.display=v?'none':'';
   document.querySelector('.hint').style.display=v?'none':'';
-  document.querySelector('.stage').style.gridTemplateColumns=v?'1fr':'minmax(0,1fr) 352px';
-  sizeCanvas(glCanvas);draw();
+  document.querySelector('.title').style.display=v?'none':'';
+  document.querySelector('.fs-btn').style.display=v?'none':'';
+  document.querySelector('.stage').style.gridTemplateColumns=
+    v?'minmax(0,1fr) minmax(288px,410px)':'';
+  sizeCanvas(glCanvas);draw(performance.now());
 };
 </script>
 </body>
