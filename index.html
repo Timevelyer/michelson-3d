@@ -1,0 +1,967 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>迈克尔逊干涉仪 · 三维非定域干涉场</title>
+<style>
+  :root{
+    --bg:#04060a;
+    --panel:#080b10;
+    --panel-2:#0d131a;
+    --panel-3:#131b24;
+    --ink:#e9eff5;
+    --muted:#8593a3;
+    --dim:#5a6675;
+    --accent:#f0b45a;
+    --accent-ink:#1a1206;
+    --line:#1a232e;
+    --font:"PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:var(--font);font-size:15px;line-height:1.5;
+    overflow:hidden;-webkit-font-smoothing:antialiased;
+  }
+  .stage{display:grid;grid-template-columns:minmax(0,1fr) 352px;height:100vh;height:100dvh}
+
+  .view{position:relative;min-width:0;overflow:hidden;background:var(--bg)}
+  #gl{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+  #gl:active{cursor:grabbing}
+  #gl:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}
+
+  .labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .lab{
+    position:absolute;transform:translate(-50%,-50%);
+    font-size:13px;color:#9fb0c2;letter-spacing:.02em;
+    text-shadow:0 0 8px #04060a,0 0 3px #04060a;white-space:nowrap;
+  }
+  .lab.src{font-size:14px;color:#e6eef7}
+  .lab.src i{font-style:normal;color:var(--accent)}
+
+  .title{position:absolute;left:34px;top:30px;pointer-events:none;max-width:min(560px,60%)}
+  .title h1{margin:0;font-size:30px;line-height:1.15;font-weight:600;letter-spacing:-.01em}
+  .title p{margin:8px 0 0;font-size:14px;color:var(--muted);letter-spacing:.02em}
+  .title .rule{width:38px;height:2px;background:var(--accent);margin-top:16px;opacity:.85}
+
+  .card{
+    position:absolute;left:34px;bottom:34px;width:268px;
+    background:var(--panel);border:1px solid var(--line);
+    padding:12px 12px 12px;
+  }
+  .card-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+  .card-head b{font-size:13px;font-weight:600;letter-spacing:.04em;color:#cfdae6}
+  .card-head span{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+  #sec{display:block;width:100%;aspect-ratio:1/1;background:#020407}
+  .card-foot{display:flex;justify-content:space-between;margin-top:9px;font-size:11.5px;color:var(--dim)}
+  .card-foot b{font-weight:500;color:#8394a6}
+
+  .hint{
+    position:absolute;right:26px;bottom:16px;font-size:12px;color:#4d5866;
+    pointer-events:none;letter-spacing:.02em;
+  }
+
+  .panel{
+    background:var(--panel);border-left:1px solid var(--line);
+    padding:26px 22px 22px;overflow-y:auto;overscroll-behavior:contain;
+  }
+  .panel::-webkit-scrollbar{width:8px}
+  .panel::-webkit-scrollbar-thumb{background:#1b2530}
+
+  .panel-title{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:20px}
+  .panel-title h2{margin:0;font-size:15px;font-weight:600;letter-spacing:.06em;color:#cfdae6}
+  .panel-title span{font-size:11.5px;color:var(--dim)}
+
+  .group{margin-bottom:20px}
+  .group-title{
+    display:flex;align-items:center;gap:8px;
+    font-size:11.5px;letter-spacing:.14em;color:#6c7a8a;margin-bottom:12px;
+  }
+  .group-title::after{content:"";flex:1;height:1px;background:var(--line)}
+
+  .ctl{display:block;margin-bottom:13px}
+  .ctl-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px;gap:10px}
+  .ctl-top span{font-size:13.5px;color:#c6d2de}
+  .ctl-top output{font-size:12.5px;color:var(--accent);font-variant-numeric:tabular-nums}
+
+  .range{position:relative;height:20px;display:flex;align-items:center}
+  .rail{position:absolute;left:0;right:0;top:50%;height:4px;transform:translateY(-50%);background:#1a2430;pointer-events:none}
+  .rail i{display:block;height:100%;width:50%;background:var(--accent);opacity:.9}
+  .range input{
+    position:relative;width:100%;margin:0;background:transparent;
+    -webkit-appearance:none;appearance:none;height:20px;cursor:pointer;
+  }
+  .range input:focus{outline:none}
+  .range input::-webkit-slider-runnable-track{height:20px;background:transparent}
+  .range input::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;width:14px;height:14px;margin-top:3px;
+    background:#f6f9fc;border:0;border-radius:50%;
+    box-shadow:0 0 0 4px rgba(240,180,90,.18);
+  }
+  .range input:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(240,180,90,.55)}
+  .range input::-moz-range-track{height:20px;background:transparent}
+  .range input::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#f6f9fc;box-shadow:0 0 0 4px rgba(240,180,90,.18)}
+
+  .switches{display:flex;flex-direction:column;gap:11px}
+  .sw{display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none}
+  .sw span{font-size:13.5px;color:#c6d2de}
+  .sw input{position:absolute;opacity:0;pointer-events:none}
+  .track{width:38px;height:21px;background:#1e2833;position:relative;transition:background .16s;flex:none}
+  .track::after{content:"";position:absolute;top:3px;left:3px;width:15px;height:15px;background:#7c8a99;transition:transform .16s,background .16s}
+  .sw input:checked + .track{background:#3a2e1c}
+  .sw input:checked + .track::after{transform:translateX(17px);background:var(--accent)}
+  .sw input:focus-visible + .track{outline:2px solid var(--accent);outline-offset:2px}
+
+  .presets{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .presets button{
+    appearance:none;border:0;background:var(--panel-2);color:#c8d4e0;
+    font-family:inherit;font-size:13px;padding:10px 8px;cursor:pointer;text-align:left;
+    transition:background .14s,color .14s;
+  }
+  .presets button:hover{background:var(--panel-3)}
+  .presets button:active{background:#1b2530}
+  .presets button[aria-pressed="true"]{color:var(--accent);background:#161c23}
+  .presets button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  .btn{
+    appearance:none;border:0;width:100%;padding:12px 14px;cursor:pointer;
+    font-family:inherit;font-size:13.5px;font-weight:600;letter-spacing:.03em;
+    background:var(--accent);color:var(--accent-ink);
+    display:flex;align-items:center;justify-content:center;gap:9px;
+    transition:filter .14s,background .14s;
+  }
+  .btn:hover{filter:brightness(1.08)}
+  .btn:active{filter:brightness(.94)}
+  .btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .btn.ghost{background:transparent;color:#9aa8b7;font-weight:500;margin-top:8px}
+  .btn.ghost:hover{background:var(--panel-2);color:#dbe5ef}
+  .btn .dot{width:7px;height:7px;background:currentColor;border-radius:50%}
+
+  .readout{
+    background:var(--panel-2);padding:11px 12px;margin-top:10px;
+    font-size:12px;line-height:1.75;color:#8fa0b2;font-variant-numeric:tabular-nums;
+  }
+  .readout b{color:#d7e2ec;font-weight:500}
+  .readout .k{color:#6b798a}
+  .formula{
+    background:var(--panel-2);padding:12px 13px;margin-top:4px;
+    font-size:12.5px;color:#a9b7c6;line-height:1.9;
+  }
+  .formula em{font-style:normal;color:#e8eff6}
+  .formula .eq{color:var(--accent)}
+  .note{font-size:12px;line-height:1.7;color:#6d7b8c;margin:12px 0 0}
+  .foot{margin-top:22px;padding-top:14px;border-top:1px solid var(--line);font-size:11.5px;color:#4f5b6a;line-height:1.7}
+
+  @media (max-width:1080px){
+    body{overflow:auto}
+    .stage{grid-template-columns:1fr;grid-template-rows:64vh auto;height:auto;min-height:100dvh}
+    .panel{border-left:0;border-top:1px solid var(--line);padding:22px 20px 30px}
+    .title{left:22px;top:22px}
+    .title h1{font-size:23px}
+    .card{left:22px;bottom:22px;width:230px}
+    .hint{display:none}
+  }
+  @media (max-width:620px){
+    .stage{grid-template-rows:58vh auto}
+    .title h1{font-size:19px}
+    .title p{font-size:12.5px}
+    .card{width:168px;padding:9px}
+    .card-foot{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="view" id="view">
+    <canvas id="gl" tabindex="0" aria-label="三维干涉场，拖动旋转，滚轮缩放，方向键旋转"></canvas>
+    <div class="labels" id="labels"></div>
+
+    <header class="title">
+      <h1>迈克尔逊干涉仪</h1>
+      <p>点光源 · 三维非定域干涉场</p>
+      <div class="rule"></div>
+    </header>
+
+    <section class="card" id="card">
+      <div class="card-head"><b>平面截面</b><span id="secMeta">y = 0.38</span></div>
+      <canvas id="sec" aria-label="截面上的干涉图样"></canvas>
+      <div class="card-foot"><span>视场 ±1.15</span><b id="secOrder">Δ 0.00 – 0.62</b></div>
+    </section>
+
+    <div class="hint">拖动旋转 · 滚轮缩放 · 双击复位</div>
+  </div>
+
+  <aside class="panel">
+    <div class="panel-title"><h2>参数</h2><span>实时联动</span></div>
+
+    <div class="group">
+      <div class="group-title">光源</div>
+      <div class="ctl">
+        <div class="ctl-top"><span>两点光源间距 d</span><output id="o-d">0.62</output></div>
+        <div class="range"><div class="rail"><i id="f-d"></i></div><input type="range" id="d" min="0.10" max="1.60" step="0.01" value="0.62" aria-label="两个点光源之间的距离"></div>
+      </div>
+      <div class="ctl">
+        <div class="ctl-top"><span>波长 λ</span><output id="o-lam">532 nm</output></div>
+        <div class="range"><div class="rail"><i id="f-lam"></i></div><input type="range" id="lam" min="400" max="700" step="1" value="532" aria-label="光源波长"></div>
+      </div>
+      <div class="ctl">
+        <div class="ctl-top"><span>光源轴倾角</span><output id="o-stilt">0°</output></div>
+        <div class="range"><div class="rail"><i id="f-stilt"></i></div><input type="range" id="stilt" min="0" max="90" step="1" value="0" aria-label="两个点光源连线的方向"></div>
+      </div>
+      <div class="ctl">
+        <div class="ctl-top"><span>光源中点高度</span><output id="o-sy">0.00</output></div>
+        <div class="range"><div class="rail"><i id="f-sy"></i></div><input type="range" id="sy" min="-0.50" max="0.50" step="0.01" value="0" aria-label="两个点光源的中点位置"></div>
+      </div>
+      <div class="readout" id="coords"></div>
+    </div>
+
+    <div class="group">
+      <div class="group-title">截面</div>
+      <div class="ctl">
+        <div class="ctl-top"><span>平面位置（沿法线）</span><output id="o-ph">0.38</output></div>
+        <div class="range"><div class="rail"><i id="f-ph"></i></div><input type="range" id="ph" min="-1.00" max="1.00" step="0.01" value="0.38" aria-label="截平面位置"></div>
+      </div>
+      <div class="ctl">
+        <div class="ctl-top"><span>平面倾角</span><output id="o-tilt">0°</output></div>
+        <div class="range"><div class="rail"><i id="f-tilt"></i></div><input type="range" id="tilt" min="0" max="90" step="1" value="0" aria-label="截平面倾角"></div>
+      </div>
+      <div class="switches">
+        <label class="sw"><span>显示截平面</span><input type="checkbox" id="showPlane" checked><i class="track"></i></label>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-title">视角</div>
+      <div class="ctl">
+        <div class="ctl-top"><span>方位角</span><output id="o-az">38°</output></div>
+        <div class="range"><div class="rail"><i id="f-az"></i></div><input type="range" id="az" min="-180" max="180" step="1" value="38" aria-label="水平方位角"></div>
+      </div>
+      <div class="ctl">
+        <div class="ctl-top"><span>俯仰角</span><output id="o-el">32°</output></div>
+        <div class="range"><div class="rail"><i id="f-el"></i></div><input type="range" id="el" min="-80" max="80" step="1" value="32" aria-label="垂直俯仰角"></div>
+      </div>
+      <div class="ctl">
+        <div class="ctl-top"><span>观察距离</span><output id="o-dist">4.35</output></div>
+        <div class="range"><div class="rail"><i id="f-dist"></i></div><input type="range" id="dist" min="1.80" max="7.00" step="0.01" value="4.35" aria-label="观察距离"></div>
+      </div>
+      <div class="switches">
+        <label class="sw"><span>自动旋转</span><input type="checkbox" id="autoRot"><i class="track"></i></label>
+        <label class="sw"><span>显示坐标轴</span><input type="checkbox" id="showAxes" checked><i class="track"></i></label>
+        <label class="sw"><span>分层切片</span><input type="checkbox" id="showSlices" checked><i class="track"></i></label>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-title">显示</div>
+      <div class="ctl">
+        <div class="ctl-top"><span>干涉场亮度</span><output id="o-bright">1.00</output></div>
+        <div class="range"><div class="rail"><i id="f-bright"></i></div><input type="range" id="bright" min="0.30" max="2.20" step="0.01" value="1" aria-label="干涉场亮度"></div>
+      </div>
+      <div class="presets" role="group" aria-label="预设视角">
+        <button type="button" data-preset="hyper" aria-pressed="true">双曲面条纹</button>
+        <button type="button" data-preset="rings" aria-pressed="false">同心圆条纹</button>
+        <button type="button" data-preset="oblique" aria-pressed="false">斜切截面</button>
+        <button type="button" data-preset="reset" aria-pressed="false">恢复初始</button>
+      </div>
+      <button class="btn" id="demoBtn" type="button"><span class="dot"></span><span id="demoLabel">播放演示动画</span></button>
+      <button class="btn ghost" id="recBtn" type="button">录制 10 秒视频</button>
+    </div>
+
+    <div class="formula">
+      <div><span class="eq">Δ</span> = <em>r₂ − r₁</em>　光程差</div>
+      <div><span class="eq">I</span> = 4<em>A²</em> cos²(πΔ/λ)</div>
+    </div>
+    <p class="note">同一光程差的空间点组成一个旋转双曲面。平面与光轴平行时截得双曲线，与光轴垂直时截得同心圆。</p>
+
+    <div class="foot">迈克尔逊干涉仪 · 非定域干涉<br>等光程差面 = 旋转双曲面族</div>
+  </aside>
+</div>
+
+<script>
+'use strict';
+/* =========================================================
+   0. 状态
+   ========================================================= */
+const P = {
+  d: 0.62, lam: 532, stilt: 0, sy: 0,
+  ph: 0.38, tilt: 0,
+  az: 38, el: 32, dist: 4.35,
+  bright: 1.0,
+  showPlane: true, showAxes: true, showSlices: true, autoRot: false
+};
+const BOX = 1.18, PLANE = 0.70;
+const SLICE_N = 23, SLICE_STEP = 0.082, SLICE_HALF = 0.80;
+
+/* =========================================================
+   1. 向量 / 矩阵
+   ========================================================= */
+const V = {
+  sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],
+  add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],
+  mul:(a,s)=>[a[0]*s,a[1]*s,a[2]*s],
+  dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+  cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],
+  norm:a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l];}
+};
+function mat4(){return new Float32Array(16);}
+function perspective(fovy,aspect,near,far){
+  const f=1/Math.tan(fovy/2), m=mat4();
+  m[0]=f/aspect;m[5]=f;m[10]=(far+near)/(near-far);m[11]=-1;m[14]=2*far*near/(near-far);
+  return m;
+}
+function lookAt(eye,target,up){
+  const z=V.norm(V.sub(eye,target));
+  const x=V.norm(V.cross(up,z));
+  const y=V.cross(z,x);
+  const m=mat4();
+  m[0]=x[0];m[1]=y[0];m[2]=z[0];m[3]=0;
+  m[4]=x[1];m[5]=y[1];m[6]=z[1];m[7]=0;
+  m[8]=x[2];m[9]=y[2];m[10]=z[2];m[11]=0;
+  m[12]=-V.dot(x,eye);m[13]=-V.dot(y,eye);m[14]=-V.dot(z,eye);m[15]=1;
+  return m;
+}
+function mul(a,b){
+  const o=mat4();
+  for(let c=0;c<4;c++)for(let r=0;r<4;r++){
+    o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];
+  }
+  return o;
+}
+
+/* =========================================================
+   2. 波长 → 颜色
+   ========================================================= */
+function wavelengthRGB(nm){
+  let r=0,g=0,b=0;
+  if(nm>=380&&nm<440){r=-(nm-440)/60;b=1;}
+  else if(nm<490){g=(nm-440)/50;b=1;}
+  else if(nm<510){g=1;b=-(nm-510)/20;}
+  else if(nm<580){r=(nm-510)/70;g=1;}
+  else if(nm<645){r=1;g=-(nm-645)/65;}
+  else if(nm<=780){r=1;}
+  let f=1;
+  if(nm>700)f=.3+.7*(780-nm)/80;
+  else if(nm<420)f=.3+.7*(nm-380)/40;
+  const gamma=.8;
+  const c=[Math.pow(r*f,gamma),Math.pow(g*f,gamma),Math.pow(b*f,gamma)];
+  const mx=Math.max(...c,1e-4);
+  return c.map(v=>0.86*v/mx+0.14);
+}
+
+/* =========================================================
+   3. WebGL
+   ========================================================= */
+const glCanvas=document.getElementById('gl');
+const secCanvas=document.getElementById('sec');
+const gl=glCanvas.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
+const secGL=secCanvas.getContext('webgl2',{antialias:false,alpha:false});
+if(!gl){
+  document.body.innerHTML='<div style="padding:40px;font-family:sans-serif;color:#ddd">当前浏览器不支持 WebGL2，请使用新版 Chrome / Edge。</div>';
+  throw new Error('no webgl2');
+}
+function compile(ctx,type,src){
+  const s=ctx.createShader(type);ctx.shaderSource(s,src);ctx.compileShader(s);
+  if(!ctx.getShaderParameter(s,ctx.COMPILE_STATUS)) throw new Error(ctx.getShaderInfoLog(s)+'\n'+src);
+  return s;
+}
+function program(ctx,vs,fs){
+  const p=ctx.createProgram();
+  ctx.attachShader(p,compile(ctx,ctx.VERTEX_SHADER,vs));
+  ctx.attachShader(p,compile(ctx,ctx.FRAGMENT_SHADER,fs));
+  ctx.linkProgram(p);
+  if(!ctx.getProgramParameter(p,ctx.LINK_STATUS)) throw new Error(ctx.getProgramInfoLog(p));
+  return p;
+}
+const FS_VS=`#version 300 es
+in vec2 aPos; out vec2 vUV;
+void main(){ vUV=aPos*.5+.5; gl_Position=vec4(aPos,0.,1.); }`;
+
+const FIELD=`
+void field(vec3 p,out float I,out float amp){
+  float r1=length(p-uS1), r2=length(p-uS2);
+  float a1=1.0/(r1+0.14), a2=1.0/(r2+0.14);
+  float s=a1*a1+a2*a2;
+  float c=2.0*a1*a2;
+  float ph=6.28318530718*(r1-r2)/uLambda;
+  I=clamp((s+c*cos(ph))/(s+c),0.0,1.0);
+  amp=1.0/(1.0+0.62*(r1+r2)*0.5);
+}`;
+
+/* 背景：光源光晕 + 光轴 */
+const BG_FS=`#version 300 es
+precision highp float;
+in vec2 vUV; out vec4 fragColor;
+uniform vec3 uEye,uFwd,uRight,uUp,uS1,uS2,uTint,uBg;
+uniform float uTanF,uAspect,uShowAxis;
+float segDist(vec3 a,vec3 b,vec3 ro,vec3 rd){
+  vec3 ba=b-a, oa=ro-a;
+  float baba=dot(ba,ba), bard=dot(ba,rd), baoa=dot(ba,oa), rdoa=dot(rd,oa);
+  float den=baba-bard*bard;
+  float s=clamp((baoa-rdoa*bard)/max(den,1e-6),0.0,1.0);
+  float t=max(0.0,dot(a+ba*s-ro,rd));
+  return length(ro+rd*t-(a+ba*s));
+}
+void main(){
+  vec3 rd=normalize(uFwd+uRight*(vUV.x*2.0-1.0)*uAspect*uTanF+uUp*(vUV.y*2.0-1.0)*uTanF);
+  vec3 col=uBg;
+  if(uShowAxis>0.5){
+    float dl=segDist(uS1,uS2,uEye,rd);
+    col+=vec3(0.40,0.52,0.64)*smoothstep(0.006,0.0,dl)*0.30;
+  }
+  for(int i=0;i<2;i++){
+    vec3 s=(i==0)?uS1:uS2;
+    vec3 oc=s-uEye;
+    float tca=dot(oc,rd);
+    vec3 cp=uEye+rd*tca;
+    float dd=length(cp-s);
+    float core=smoothstep(0.017,0.004,dd);
+    float halo=0.0011/(dd*dd+0.0004);
+    col+=(uTint*1.9+vec3(0.45))*core+uTint*halo*0.30;
+  }
+  col=1.0-exp(-col*1.05);
+  col=pow(max(col,0.0),vec3(1.0/2.2));
+  fragColor=vec4(col,1.0);
+}`;
+
+/* 切片 / 截平面 */
+const PANE_VS=`#version 300 es
+in vec2 aPos;
+uniform mat4 uVP; uniform vec3 uC,uX,uY; uniform float uHalf;
+out vec2 vUV;
+void main(){
+  vUV=aPos;
+  vec3 p=uC+uX*(aPos.x*uHalf)+uY*(aPos.y*uHalf);
+  gl_Position=uVP*vec4(p,1.0);
+}`;
+const PANE_FS=`#version 300 es
+precision highp float;
+in vec2 vUV; out vec4 fragColor;
+uniform vec3 uS1,uS2,uTint;
+uniform float uLambda,uHalf,uMain,uBright,uAlpha;
+uniform vec3 uC,uX,uY;
+${FIELD}
+void main(){
+  float e=max(abs(vUV.x),abs(vUV.y));
+  if(uMain>0.5 && e>1.0) discard;
+  vec3 p=uC+uX*(vUV.x*uHalf)+uY*(vUV.y*uHalf);
+  float I,amp; field(p,I,amp);
+  float k=pow(I,5.0);
+  float edge=smoothstep(1.0,0.93,e);
+  if(uMain>0.5){
+    vec3 surf=vec3(0.004,0.007,0.011)+uTint*k*(0.44+0.30*amp)*uBright;
+    float b=1.0-smoothstep(0.0,0.015,min(1.0-abs(vUV.x),1.0-abs(vUV.y)));
+    surf+=vec3(0.62,0.72,0.84)*b*0.5;
+    fragColor=vec4(surf,0.96);
+  }else{
+    float rad=length(vUV);
+    float soft=smoothstep(1.0,0.72,rad);
+    float kk=pow(I,5.0)*amp*amp*soft*soft;
+    fragColor=vec4(uTint*kk*(3.1+0.5*amp)*uBright*uAlpha,1.0);
+  }
+}`;
+
+const SEC_FS=`#version 300 es
+precision highp float;
+in vec2 vUV; out vec4 fragColor;
+uniform vec3 uS1,uS2,uN,uE1,uE2,uTint;
+uniform float uH,uLambda,uBright;
+uniform int uHasCross;
+uniform vec2 uCross;
+const float HALF=${PLANE.toFixed(3)};
+${FIELD}
+void main(){
+  vec2 p=vUV*2.0-1.0;
+  vec3 q=uN*uH+uE1*(p.x*HALF)+uE2*(p.y*HALF);
+  float I,amp; field(q,I,amp);
+  float k=pow(I,5.0);
+  vec3 col=vec3(0.004,0.006,0.009)+uTint*k*(0.78+0.34*amp)*uBright;
+  float edge=1.0-smoothstep(0.0,1.5*fwidth(p.x),min(1.0-abs(p.x),1.0-abs(p.y)));
+  col+=vec3(0.55,0.65,0.78)*edge*0.30;
+  if(uHasCross>0){
+    float d=length(p-uCross);
+    col+=vec3(0.85,0.9,0.96)*smoothstep(0.008,0.0,d)*0.8;
+    col+=vec3(0.65,0.75,0.85)*smoothstep(0.008,0.0,abs(d-0.035))*0.35;
+  }
+  col=1.0-exp(-col*1.1);
+  col=pow(max(col,0.0),vec3(1.0/2.2));
+  fragColor=vec4(col,1.0);
+}`;
+
+const LINE_VS=`#version 300 es
+in vec3 aPos; uniform mat4 uVP;
+void main(){ gl_Position=uVP*vec4(aPos,1.0); }`;
+const LINE_FS=`#version 300 es
+precision highp float; out vec4 fragColor; uniform vec4 uColor;
+void main(){ fragColor=uColor; }`;
+
+const bgProg=program(gl,FS_VS,BG_FS);
+const paneProg=program(gl,PANE_VS,PANE_FS);
+const lineProg=program(gl,LINE_VS,LINE_FS);
+const secProg=program(secGL,FS_VS,SEC_FS);
+
+const quad=gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER,quad);
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+const secQuad=secGL.createBuffer();
+secGL.bindBuffer(secGL.ARRAY_BUFFER,secQuad);
+secGL.bufferData(secGL.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),secGL.STATIC_DRAW);
+
+const paneQuad=gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER,paneQuad);
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+
+/* 坐标轴 + 线框 */
+const lineVerts=[];
+function seg(a,b){lineVerts.push(...a,...b);}
+const A=BOX*1.26;
+seg([-A,0,0],[A,0,0]);
+seg([0,-A,0],[0,A,0]);
+seg([0,0,-A],[0,0,A]);
+const B=BOX;
+const c=[[-B,-B,-B],[B,-B,-B],[B,B,-B],[-B,B,-B],[-B,-B,B],[B,-B,B],[B,B,B],[-B,B,B]];
+const ce=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+for(const [i,j] of ce) seg(c[i],c[j]);
+const lineBuf=gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER,lineBuf);
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(lineVerts),gl.STATIC_DRAW);
+
+/* =========================================================
+   4. 几何
+   ========================================================= */
+function geom(){
+  const t=P.stilt*Math.PI/180;
+  const axis=[0,Math.sin(t),Math.cos(t)];
+  const mid=[0,P.sy,0];
+  const s1=V.sub(mid,V.mul(axis,P.d/2));
+  const s2=V.add(mid,V.mul(axis,P.d/2));
+  const tt=P.tilt*Math.PI/180;
+  const n=V.norm([0,Math.cos(tt),Math.sin(tt)]);
+  const e1=[1,0,0];
+  const e2=V.norm(V.cross(n,e1));
+  return {s1,s2,n,e1,e2,h:P.ph,axis,mid};
+}
+function camera(){
+  const az=P.az*Math.PI/180, el=P.el*Math.PI/180;
+  const dir=[Math.cos(el)*Math.cos(az),Math.sin(el),Math.cos(el)*Math.sin(az)];
+  const eye=V.mul(dir,P.dist);
+  const fwd=V.norm(V.mul(dir,-1));
+  const right=V.norm(V.cross(fwd,[0,1,0]));
+  const up=V.cross(right,fwd);
+  return {eye,fwd,right,up};
+}
+
+/* =========================================================
+   5. 渲染
+   ========================================================= */
+let dpr=Math.min(window.devicePixelRatio||1,1.75);
+function sizeCanvas(cv){
+  const r=cv.getBoundingClientRect();
+  const w=Math.max(1,Math.round(r.width*dpr));
+  const h=Math.max(1,Math.round(r.height*dpr));
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;return true;}
+  return false;
+}
+const FOV=38*Math.PI/180;
+
+function draw(){
+  const G=geom(), C=camera(), tint=wavelengthRGB(P.lam);
+  const W=glCanvas.width, H=glCanvas.height;
+  const aspect=W/H;
+  const proj=perspective(FOV,aspect,0.1,60);
+  const vp=mul(proj,lookAt(C.eye,[0,0,0],[0,1,0]));
+  gl.viewport(0,0,W,H);
+
+  /* 背景 / 光源 / 光轴 */
+  gl.useProgram(bgProg);
+  gl.bindBuffer(gl.ARRAY_BUFFER,quad);
+  const aBg=gl.getAttribLocation(bgProg,'aPos');
+  gl.enableVertexAttribArray(aBg);
+  gl.vertexAttribPointer(aBg,2,gl.FLOAT,false,0,0);
+  const UB=n=>gl.getUniformLocation(bgProg,n);
+  gl.uniform3fv(UB('uEye'),C.eye);
+  gl.uniform3fv(UB('uFwd'),C.fwd);
+  gl.uniform3fv(UB('uRight'),C.right);
+  gl.uniform3fv(UB('uUp'),C.up);
+  gl.uniform1f(UB('uTanF'),Math.tan(FOV/2));
+  gl.uniform1f(UB('uAspect'),aspect);
+  gl.uniform3fv(UB('uS1'),G.s1);
+  gl.uniform3fv(UB('uS2'),G.s2);
+  gl.uniform3fv(UB('uTint'),tint);
+  gl.uniform3fv(UB('uBg'),[0.0016,0.0024,0.0036]);
+  gl.uniform1f(UB('uShowAxis'),1);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+
+  /* 分层切片 */
+  gl.useProgram(paneProg);
+  gl.bindBuffer(gl.ARRAY_BUFFER,paneQuad);
+  const aP=gl.getAttribLocation(paneProg,'aPos');
+  gl.enableVertexAttribArray(aP);
+  gl.vertexAttribPointer(aP,2,gl.FLOAT,false,0,0);
+  const UP=n=>gl.getUniformLocation(paneProg,n);
+  gl.uniformMatrix4fv(UP('uVP'),false,vp);
+  gl.uniform3fv(UP('uS1'),G.s1);
+  gl.uniform3fv(UP('uS2'),G.s2);
+  gl.uniform3fv(UP('uTint'),tint);
+  gl.uniform1f(UP('uLambda'),0.105*(P.lam/550));
+  gl.uniform1f(UP('uBright'),P.bright);
+  const ax=G.axis;
+  const sx=V.norm(V.cross(ax,[0,1,0]));
+  const sy=V.norm(V.cross(ax,sx));
+  gl.uniform3fv(UP('uX'),sx);
+  gl.uniform3fv(UP('uY'),sy);
+  if(P.showSlices){
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE,gl.ONE);
+    gl.uniform1f(UP('uMain'),0);
+    gl.uniform1f(UP('uHalf'),SLICE_HALF);
+    gl.uniform1f(UP('uAlpha'),0.135);
+    for(let k=0;k<SLICE_N;k++){
+      const off=(k-(SLICE_N-1)/2)*SLICE_STEP;
+      const cc=V.add(G.mid,V.mul(ax,off));
+      gl.uniform3fv(UP('uC'),cc);
+      gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+    }
+  }
+
+  /* 截平面 */
+  if(P.showPlane){
+    gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+    gl.uniform1f(UP('uMain'),1);
+    gl.uniform1f(UP('uHalf'),PLANE);
+    gl.uniform1f(UP('uAlpha'),0.96);
+    gl.uniform3fv(UP('uC'),V.mul(G.n,G.h));
+    gl.uniform3fv(UP('uX'),G.e1);
+    gl.uniform3fv(UP('uY'),G.e2);
+    gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  }
+  gl.disable(gl.BLEND);
+
+  /* 坐标轴与线框 */
+  if(P.showAxes){
+    gl.useProgram(lineProg);
+    gl.bindBuffer(gl.ARRAY_BUFFER,lineBuf);
+    const aL=gl.getAttribLocation(lineProg,'aPos');
+    gl.enableVertexAttribArray(aL);
+    gl.vertexAttribPointer(aL,3,gl.FLOAT,false,0,0);
+    gl.uniformMatrix4fv(gl.getUniformLocation(lineProg,'uVP'),false,vp);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+    gl.uniform4f(gl.getUniformLocation(lineProg,'uColor'),0.42,0.52,0.62,0.55);
+    gl.drawArrays(gl.LINES,0,6);
+    gl.uniform4f(gl.getUniformLocation(lineProg,'uColor'),0.30,0.39,0.49,0.14);
+    gl.drawArrays(gl.LINES,6,lineVerts.length/3-6);
+    gl.disable(gl.BLEND);
+  }
+
+  drawSection(G,tint);
+  updateLabels(G,C,vp);
+}
+
+function drawSection(G,tint){
+  if(!secGL) return;
+  sizeCanvas(secCanvas);
+  const W=secCanvas.width,H=secCanvas.height;
+  secGL.viewport(0,0,W,H);
+  secGL.useProgram(secProg);
+  secGL.bindBuffer(secGL.ARRAY_BUFFER,secQuad);
+  const al=secGL.getAttribLocation(secProg,'aPos');
+  secGL.enableVertexAttribArray(al);
+  secGL.vertexAttribPointer(al,2,secGL.FLOAT,false,0,0);
+  const U=n=>secGL.getUniformLocation(secProg,n);
+  secGL.uniform3fv(U('uS1'),G.s1);
+  secGL.uniform3fv(U('uS2'),G.s2);
+  secGL.uniform3fv(U('uN'),G.n);
+  secGL.uniform3fv(U('uE1'),G.e1);
+  secGL.uniform3fv(U('uE2'),G.e2);
+  secGL.uniform3fv(U('uTint'),tint);
+  secGL.uniform1f(U('uH'),G.h);
+  secGL.uniform1f(U('uLambda'),0.105*(P.lam/550));
+  secGL.uniform1f(U('uBright'),Math.min(P.bright,1.5));
+
+  const dn=V.dot(G.n,G.axis);
+  let has=0,cx=0,cy=0;
+  if(Math.abs(dn)>1e-4){
+    const t=(G.h-V.dot(G.n,G.mid))/dn;
+    const p=V.add(G.mid,V.mul(G.axis,t));
+    const q=V.sub(p,V.mul(G.n,G.h));
+    const u=V.dot(q,G.e1)/PLANE, v=V.dot(q,G.e2)/PLANE;
+    if(Math.abs(u)<1&&Math.abs(v)<1){has=1;cx=u;cy=v;}
+  }
+  secGL.uniform1i(U('uHasCross'),has);
+  secGL.uniform2f(U('uCross'),cx,cy);
+  secGL.drawArrays(secGL.TRIANGLES,0,3);
+}
+
+/* =========================================================
+   6. 标签
+   ========================================================= */
+const labelsEl=document.getElementById('labels');
+const labDefs=[
+  {t:'x',p:[A+0.10,0,0],cls:'lab'},
+  {t:'y',p:[0,A+0.10,0],cls:'lab'},
+  {t:'z',p:[0,0,A+0.10],cls:'lab'},
+  {t:'S₁',p:null,cls:'lab src'},
+  {t:'S₂',p:null,cls:'lab src'}
+];
+const labNodes=labDefs.map(d=>{
+  const el=document.createElement('div');
+  el.className=d.cls; el.textContent=d.t;
+  labelsEl.appendChild(el);
+  return el;
+});
+function updateLabels(G,C,vp){
+  const rect=glCanvas.getBoundingClientRect();
+  const pts=[...labDefs.slice(0,3).map(d=>d.p),G.s1,G.s2];
+  pts.forEach((p,i)=>{
+    const x=p[0],y=p[1],z=p[2];
+    const cx=vp[0]*x+vp[4]*y+vp[8]*z+vp[12];
+    const cy=vp[1]*x+vp[5]*y+vp[9]*z+vp[13];
+    const cw=vp[3]*x+vp[7]*y+vp[11]*z+vp[15];
+    const el=labNodes[i];
+    if(cw<=0.001){el.style.display='none';return;}
+    el.style.display='';
+    el.style.left=((cx/cw*.5+.5)*rect.width)+'px';
+    el.style.top=((1-(cy/cw*.5+.5))*rect.height)+'px';
+    if(i>=3){
+      el.innerHTML='<i>'+(i===3?'−':'+')+'</i> S'+(i===3?'₁':'₂');
+    }
+  });
+}
+
+/* =========================================================
+   7. 界面
+   ========================================================= */
+const fmt=(v,n=2)=>v.toFixed(n);
+const els={};
+['d','lam','stilt','sy','ph','tilt','az','el','dist','bright'].forEach(k=>{
+  els[k]=document.getElementById(k);
+});
+function pct(input){return (input.value-input.min)/(input.max-input.min)*100;}
+let activePreset='hyper';
+
+function syncUI(){
+  Object.keys(els).forEach(k=>{els[k].value=P[k];});
+  document.getElementById('o-d').textContent=fmt(P.d);
+  document.getElementById('o-lam').textContent=P.lam+' nm';
+  document.getElementById('o-stilt').textContent=P.stilt+'°';
+  document.getElementById('o-sy').textContent=fmt(P.sy);
+  document.getElementById('o-ph').textContent=fmt(P.ph);
+  document.getElementById('o-tilt').textContent=P.tilt+'°';
+  document.getElementById('o-az').textContent=Math.round(P.az)+'°';
+  document.getElementById('o-el').textContent=Math.round(P.el)+'°';
+  document.getElementById('o-dist').textContent=fmt(P.dist);
+  document.getElementById('o-bright').textContent=fmt(P.bright);
+  Object.keys(els).forEach(k=>{
+    const f=document.getElementById('f-'+k);
+    if(f)f.style.width=pct(els[k])+'%';
+  });
+  const G=geom();
+  document.getElementById('coords').innerHTML=
+    `<div><span class="k">S₁</span> (<b>${fmt(G.s1[0])}</b>, <b>${fmt(G.s1[1])}</b>, <b>${fmt(G.s1[2])}</b>)</div>`+
+    `<div><span class="k">S₂</span> (<b>${fmt(G.s2[0])}</b>, <b>${fmt(G.s2[1])}</b>, <b>${fmt(G.s2[2])}</b>)</div>`;
+  const meta=P.tilt===0?`y = ${fmt(P.ph)}`:P.tilt===90?`z = ${fmt(P.ph)}`:`n̂ ${fmt(P.ph)} · ${P.tilt}°`;
+  document.getElementById('secMeta').textContent=meta;
+  let dmin=1e9,dmax=-1e9;
+  for(let iu=-4;iu<=4;iu++)for(let iv=-4;iv<=4;iv++){
+    const p=V.add(V.mul(G.n,G.h),V.add(V.mul(G.e1,iu/4*PLANE),V.mul(G.e2,iv/4*PLANE)));
+    const d=(Math.hypot(p[0]-G.s1[0],p[1]-G.s1[1],p[2]-G.s1[2])-Math.hypot(p[0]-G.s2[0],p[1]-G.s2[1],p[2]-G.s2[2]));
+    if(d<dmin)dmin=d; if(d>dmax)dmax=d;
+  }
+  document.getElementById('secOrder').textContent='Δ '+fmt(dmin)+' – '+fmt(dmax);
+  document.querySelectorAll('[data-preset]').forEach(b=>{
+    b.setAttribute('aria-pressed', b.dataset.preset===activePreset?'true':'false');
+  });
+  document.getElementById('showPlane').checked=P.showPlane;
+  document.getElementById('showAxes').checked=P.showAxes;
+  document.getElementById('showSlices').checked=P.showSlices;
+  document.getElementById('autoRot').checked=P.autoRot;
+}
+function onRange(k,val){
+  P[k]=val; activePreset=null; syncUI(); requestRender();
+}
+Object.keys(els).forEach(k=>{
+  els[k].addEventListener('input',e=>{
+    onRange(k,+e.target.value);
+    if(k==='az'||k==='el'||k==='dist') stopDemo();
+  });
+});
+document.getElementById('showPlane').addEventListener('change',e=>{P.showPlane=e.target.checked;requestRender();});
+document.getElementById('showAxes').addEventListener('change',e=>{P.showAxes=e.target.checked;requestRender();});
+document.getElementById('showSlices').addEventListener('change',e=>{P.showSlices=e.target.checked;requestRender();});
+document.getElementById('autoRot').addEventListener('change',e=>{P.autoRot=e.target.checked;requestRender();});
+
+const presets={
+  hyper:{d:0.62,lam:532,stilt:0,sy:0,ph:0.38,tilt:0,az:38,el:32,dist:4.35},
+  rings:{d:0.62,lam:532,stilt:0,sy:0,ph:-0.45,tilt:90,az:38,el:22,dist:4.2},
+  oblique:{d:0.72,lam:560,stilt:0,sy:0,ph:0.35,tilt:52,az:52,el:26,dist:4.2},
+  reset:{d:0.62,lam:532,stilt:0,sy:0,ph:0.38,tilt:0,az:38,el:32,dist:4.35}
+};
+document.querySelectorAll('[data-preset]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const k=btn.dataset.preset;
+    Object.assign(P,presets[k]);
+    activePreset=k==='reset'?null:k;
+    stopDemo(); syncUI(); requestRender();
+  });
+});
+
+/* =========================================================
+   8. 交互
+   ========================================================= */
+let dragging=false,lastX=0,lastY=0;
+glCanvas.addEventListener('pointerdown',e=>{
+  dragging=true;lastX=e.clientX;lastY=e.clientY;
+  glCanvas.setPointerCapture(e.pointerId);stopDemo();
+});
+glCanvas.addEventListener('pointermove',e=>{
+  if(!dragging)return;
+  const dx=e.clientX-lastX, dy=e.clientY-lastY;
+  lastX=e.clientX;lastY=e.clientY;
+  P.az=((P.az-dx*0.42+180)%360+360)%360-180;
+  P.el=Math.max(-80,Math.min(80,P.el+dy*0.32));
+  syncUI();requestRender();
+});
+glCanvas.addEventListener('pointerup',()=>{dragging=false;});
+glCanvas.addEventListener('pointercancel',()=>{dragging=false;});
+glCanvas.addEventListener('wheel',e=>{
+  e.preventDefault();
+  P.dist=Math.max(1.8,Math.min(7,P.dist*Math.exp(e.deltaY*0.0011)));
+  syncUI();requestRender();stopDemo();
+},{passive:false});
+glCanvas.addEventListener('dblclick',()=>{
+  Object.assign(P,presets.reset);activePreset=null;stopDemo();syncUI();requestRender();
+});
+glCanvas.addEventListener('keydown',e=>{
+  const step=e.shiftKey?12:4;
+  if(e.key==='ArrowLeft'){P.az-=step;}
+  else if(e.key==='ArrowRight'){P.az+=step;}
+  else if(e.key==='ArrowUp'){P.el=Math.min(80,P.el+step);}
+  else if(e.key==='ArrowDown'){P.el=Math.max(-80,P.el-step);}
+  else if(e.key==='+'||e.key==='='){P.dist=Math.max(1.8,P.dist-0.15);}
+  else if(e.key==='-'){P.dist=Math.min(7,P.dist+0.15);}
+  else return;
+  e.preventDefault();syncUI();requestRender();stopDemo();
+});
+
+/* =========================================================
+   9. 演示动画
+   ========================================================= */
+let demo={on:false,t0:0,base:null};
+const demoBtn=document.getElementById('demoBtn');
+const demoLabel=document.getElementById('demoLabel');
+function startDemo(){
+  demo.on=true; demo.t0=performance.now();
+  demo.base={az:P.az,el:P.el};
+  demoLabel.textContent='停止演示';
+  demoBtn.style.background='#2a2113';
+  requestRender();
+}
+function stopDemo(){
+  if(!demo.on)return;
+  demo.on=false;
+  demoLabel.textContent='播放演示动画';
+  demoBtn.style.background='';
+}
+demoBtn.addEventListener('click',()=>{demo.on?stopDemo():startDemo();});
+
+/* =========================================================
+   10. 渲染调度
+   ========================================================= */
+let needRender=true,lastFrame=performance.now();
+function requestRender(){needRender=true;}
+function frame(now){
+  const dt=Math.min((now-lastFrame)/1000,0.05);
+  lastFrame=now;
+  if(demo.on){
+    const t=(now-demo.t0)/1000;
+    P.az=demo.base.az+t*14;
+    P.el=demo.base.el+7*Math.sin(t*0.45);
+    P.ph=0.18+0.52*(0.5-0.5*Math.cos(t*0.55));
+    P.d=0.50+0.26*(0.5+0.5*Math.sin(t*0.42));
+    activePreset=null; needRender=true; syncUI();
+    if(t>32) stopDemo();
+  }
+  if(P.autoRot){P.az+=dt*9;needRender=true;syncUI();}
+  if(needRender){needRender=false;draw();}
+  requestAnimationFrame(frame);
+}
+
+const ro=new ResizeObserver(()=>{sizeCanvas(glCanvas);sizeCanvas(secCanvas);needRender=true;});
+ro.observe(document.getElementById('view'));
+ro.observe(secCanvas);
+window.addEventListener('resize',()=>{needRender=true;});
+
+/* =========================================================
+   11. 录制
+   ========================================================= */
+const recBtn=document.getElementById('recBtn');
+recBtn.addEventListener('click',()=>{
+  if(recBtn.dataset.busy==='1')return;
+  recBtn.dataset.busy='1';
+  recBtn.textContent='录制中…（10 秒）';
+  const W=1600,H=900;
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const ctx=cv.getContext('2d');
+  const stream=cv.captureStream(60);
+  const mime=MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm';
+  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:9000000});
+  const chunks=[];
+  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+  rec.onstop=()=>{
+    const blob=new Blob(chunks,{type:'video/webm'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='michelson-3d.webm';
+    a.click();
+    recBtn.dataset.busy='';
+    recBtn.textContent='录制 10 秒视频';
+  };
+  startDemo(); rec.start();
+  const t0=performance.now();
+  (function loop(){
+    const el=performance.now()-t0;
+    ctx.fillStyle='#04060a';ctx.fillRect(0,0,W,H);
+    const sw=glCanvas.width, sh=glCanvas.height;
+    const scale=Math.min(W/sw,H/sh);
+    ctx.drawImage(glCanvas,(W-sw*scale)/2,(H-sh*scale)/2,sw*scale,sh*scale);
+    const inset=300, pad=34;
+    const dx=W-pad-inset, dy=H-pad-inset;
+    ctx.drawImage(secCanvas,dx,dy,inset,inset);
+    ctx.strokeStyle='#1a232e';ctx.lineWidth=1;ctx.strokeRect(dx-.5,dy-.5,inset+1,inset+1);
+    ctx.fillStyle='#8593a3';ctx.font='500 15px "Microsoft YaHei UI",sans-serif';
+    ctx.fillText('平面截面',dx,dy-12);
+    ctx.fillStyle='#e9eff5';ctx.font='600 26px "Microsoft YaHei UI",sans-serif';
+    ctx.fillText('迈克尔逊干涉仪 · 三维干涉场',pad,58);
+    if(el<10000) requestAnimationFrame(loop); else rec.stop();
+  })();
+});
+
+/* =========================================================
+   12. 启动
+   ========================================================= */
+sizeCanvas(glCanvas);sizeCanvas(secCanvas);
+syncUI();
+requestAnimationFrame(frame);
+
+window.__P=P;
+window.__render=()=>{draw();};
+window.__apply=(o)=>{Object.assign(P,o);syncUI();draw();};
+window.__setDemoFrame=(s)=>{
+  P.az=24+70*Math.sin(s*0.5);
+  P.el=26+8*Math.sin(s*0.8);
+  P.ph=0.20+0.5*(0.5-0.5*Math.cos(s*0.8));
+  P.tilt=0;
+  P.d=0.50+0.3*(0.5+0.5*Math.sin(s*0.55));
+  syncUI();draw();
+};
+window.__hideUI=(v)=>{
+  document.querySelector('.panel').style.display=v?'none':'';
+  document.querySelector('.hint').style.display=v?'none':'';
+  document.querySelector('.stage').style.gridTemplateColumns=v?'1fr':'minmax(0,1fr) 352px';
+  sizeCanvas(glCanvas);draw();
+};
+</script>
+</body>
+</html>
