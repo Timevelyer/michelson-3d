@@ -4,19 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>迈克尔逊干涉仪 · 等倾干涉同心圆条纹</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070a0f'/%3E%3Cg fill='none' stroke='%234ade6a' stroke-width='2'%3E%3Ccircle cx='16' cy='16' r='11'/%3E%3Ccircle cx='16' cy='16' r='6'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23eef2f7'/%3E%3Cg fill='none' stroke='%23c2701a' stroke-width='2'%3E%3Ccircle cx='16' cy='16' r='11'/%3E%3Ccircle cx='16' cy='16' r='6'/%3E%3C/g%3E%3C/svg%3E">
+<meta name="theme-color" content="#eef2f7">
 <style>
   :root{
-    --bg:#070b12;
-    --panel:#0a0f17;
-    --panel-2:#0e1520;
-    --panel-3:#141d28;
-    --ink:#e9eff5;
-    --muted:#8593a3;
-    --dim:#5a6675;
-    --accent:#f0b45a;
-    --accent-ink:#1a1206;
-    --line:#1c2733;
+    --bg:#eef2f7;
+    --panel:#ffffff;
+    --panel-2:#f4f7fb;
+    --panel-3:#e8eef5;
+    --ink:#17212c;
+    --muted:#5d6c7b;
+    --dim:#8493a1;
+    --accent:#c2701a;
+    --accent-ink:#ffffff;
+    --line:#dde5ee;
     --font:"PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
   }
   *{box-sizing:border-box}
@@ -24,7 +25,7 @@
   body{
     margin:0;color:var(--ink);
     background:
-      radial-gradient(120% 90% at 32% 8%, #0f1824 0%, #070b12 46%, #05080d 100%);
+      radial-gradient(120% 90% at 30% 6%, #ffffff 0%, #eef3f9 46%, #dfe7f1 100%);
     font-family:var(--font);font-size:15px;line-height:1.5;
     overflow:hidden;-webkit-font-smoothing:antialiased;
   }
@@ -42,14 +43,14 @@
 
   .labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
   .leaders{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-  .lead{stroke:#f0b45a;stroke-width:1;opacity:.30}
-  .lead-dot{fill:#f0b45a;opacity:.65}
+  .lead{stroke:#c2701a;stroke-width:1;opacity:.45}
+  .lead-dot{fill:#c2701a;opacity:.85}
   .lab{
     position:absolute;transform:translate(-50%,-50%);
-    font-size:12.5px;color:#93a5b8;letter-spacing:.04em;
-    text-shadow:0 0 8px #04060a,0 0 3px #04060a,0 0 14px #04060a;white-space:nowrap;
+    font-size:12.5px;color:#46586a;letter-spacing:.04em;
+    text-shadow:0 0 8px rgba(255,255,255,.95),0 0 3px rgba(255,255,255,.95),0 0 14px rgba(255,255,255,.85);white-space:nowrap;
   }
-  .lab b{font-weight:500;color:#cfdae6}
+  .lab b{font-weight:500;color:#1f2c39}
   .lab i{font-style:normal;color:var(--accent)}
 
   .title{position:absolute;left:32px;top:28px;pointer-events:none;max-width:min(520px,66%)}
@@ -57,22 +58,22 @@
   .title p{margin:7px 0 0;font-size:13.5px;color:var(--muted);letter-spacing:.02em}
   .title .rule{width:36px;height:2px;background:var(--accent);margin-top:14px;opacity:.85}
 
-  .flow{
-    position:absolute;left:32px;bottom:18px;font-size:11.5px;color:#5d6a79;
-    letter-spacing:.03em;pointer-events:none;
+  .view-foot{
+    position:absolute;left:32px;right:26px;bottom:16px;
+    display:flex;align-items:flex-end;justify-content:space-between;gap:24px;
+    pointer-events:none;
   }
-  .flow em{font-style:normal;color:#93a5b8}
-  .hint{
-    position:absolute;right:24px;bottom:16px;font-size:11.5px;color:#4d5866;
-    pointer-events:none;letter-spacing:.02em;
-  }
+  .flow{font-size:11.5px;color:#5e6d7c;letter-spacing:.03em;line-height:1.6;min-width:0}
+  .flow em{font-style:normal;color:#39495a}
+  .hint{font-size:11.5px;color:#7d8b99;letter-spacing:.02em;white-space:nowrap;flex:none}
   .fs-btn{
     position:absolute;top:24px;right:24px;appearance:none;cursor:pointer;
-    border:1px solid var(--line);background:rgba(8,11,16,.72);color:#8b9aab;
+    border:1px solid #cfdae6;background:rgba(255,255,255,.86);color:#4c5b69;
     font-family:inherit;font-size:12px;letter-spacing:.08em;padding:7px 13px;
+    box-shadow:0 1px 3px rgba(23,33,44,.08);
     transition:color .14s,border-color .14s,background .14s;
   }
-  .fs-btn:hover{color:#e9eff5;border-color:#2a3846;background:#0d131a}
+  .fs-btn:hover{color:#17212c;border-color:#aebccb;background:#fff}
   .fs-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
   /* ---------- 观察屏视场 ---------- */
@@ -81,48 +82,49 @@
     padding:26px 22px 22px;display:flex;flex-direction:column;min-width:0;
   }
   .field-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px;gap:8px}
-  .field-head b{font-size:14px;font-weight:600;letter-spacing:.06em;color:#cfdae6}
+  .field-head b{font-size:14px;font-weight:600;letter-spacing:.06em;color:#1f2c39}
   .field-head span{font-size:11.5px;color:var(--dim);letter-spacing:.04em}
-  #field{display:block;width:100%;aspect-ratio:1/1;background:#04070c;border:1px solid var(--line)}
+  #field{display:block;width:100%;aspect-ratio:1/1;background:#0b1118;border:1px solid var(--line)}
   .field-meta{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin-top:14px;background:var(--line)}
   .field-meta div{background:var(--panel-2);padding:9px 10px}
-  .field-meta .k{display:block;font-size:11px;color:#6b798a;letter-spacing:.04em;margin-bottom:3px}
-  .field-meta .v{font-size:15px;color:#e6eef7;font-variant-numeric:tabular-nums}
-  .field-meta .v em{font-style:normal;font-size:11.5px;color:#7d8b9b;margin-left:3px}
-  .field-note{margin-top:auto;padding-top:14px;font-size:11.5px;line-height:1.75;color:#5f6c7c}
-  .field-note b{color:#94a3b4;font-weight:500}
+  .field-meta .k{display:block;font-size:11px;color:#74828f;letter-spacing:.04em;margin-bottom:3px}
+  .field-meta .v{font-size:15px;color:#1a2430;font-variant-numeric:tabular-nums}
+  .field-meta .v em{font-style:normal;font-size:11.5px;color:#7c8a97;margin-left:3px}
+  .field-note{margin-top:auto;padding-top:14px;font-size:11.5px;line-height:1.75;color:#5d6b79}
+  .field-note b{color:#3c4b59;font-weight:500}
   .field .formula{margin-top:14px;font-size:12px;line-height:1.95}
 
   /* ---------- 参数面板 ---------- */
   .panel{
     background:var(--panel);border-left:1px solid var(--line);
+    box-shadow:-12px 0 28px rgba(23,33,44,.05);
     display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:contain;
   }
   .panel-scroll{padding:18px 20px 6px;overflow-y:auto;flex:1;min-height:0}
   .panel-scroll::-webkit-scrollbar{width:8px}
-  .panel-scroll::-webkit-scrollbar-thumb{background:#1b2530}
+  .panel-scroll::-webkit-scrollbar-thumb{background:#c9d4df}
   .panel-actions{
     padding:12px 20px 16px;border-top:1px solid var(--line);background:var(--panel);
   }
 
   .panel-title{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px}
-  .panel-title h2{margin:0;font-size:15px;font-weight:600;letter-spacing:.06em;color:#cfdae6}
+  .panel-title h2{margin:0;font-size:15px;font-weight:600;letter-spacing:.06em;color:#1f2c39}
   .panel-title span{font-size:11.5px;color:var(--dim)}
 
   .group{margin-bottom:14px}
   .group-title{
     display:flex;align-items:center;gap:8px;
-    font-size:11.5px;letter-spacing:.14em;color:#6c7a8a;margin-bottom:9px;
+    font-size:11.5px;letter-spacing:.14em;color:#6e7d8c;margin-bottom:9px;
   }
   .group-title::after{content:"";flex:1;height:1px;background:var(--line)}
 
   .ctl{display:block;margin-bottom:10px}
   .ctl-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px;gap:10px}
-  .ctl-top span{font-size:13.5px;color:#c6d2de}
+  .ctl-top span{font-size:13.5px;color:#2b3947}
   .ctl-top output{font-size:12.5px;color:var(--accent);font-variant-numeric:tabular-nums}
 
   .range{position:relative;height:20px;display:flex;align-items:center}
-  .rail{position:absolute;left:0;right:0;top:50%;height:4px;transform:translateY(-50%);background:#1a2430;pointer-events:none}
+  .rail{position:absolute;left:0;right:0;top:50%;height:4px;transform:translateY(-50%);background:#e3eaf2;pointer-events:none}
   .rail i{display:block;height:100%;width:50%;background:var(--accent);opacity:.9}
   .range input{
     position:relative;width:100%;margin:0;background:transparent;
@@ -132,32 +134,32 @@
   .range input::-webkit-slider-runnable-track{height:20px;background:transparent}
   .range input::-webkit-slider-thumb{
     -webkit-appearance:none;appearance:none;width:14px;height:14px;margin-top:3px;
-    background:#f6f9fc;border:0;border-radius:50%;
-    box-shadow:0 0 0 4px rgba(240,180,90,.18);
+    background:#fff;border:1px solid #c9d4df;border-radius:50%;
+    box-shadow:0 1px 3px rgba(23,33,44,.18);
   }
-  .range input:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(240,180,90,.55)}
+  .range input:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(194,112,26,.28)}
   .range input::-moz-range-track{height:20px;background:transparent}
-  .range input::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#f6f9fc;box-shadow:0 0 0 4px rgba(240,180,90,.18)}
+  .range input::-moz-range-thumb{width:14px;height:14px;border:1px solid #c9d4df;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(23,33,44,.18)}
 
   .switches{display:flex;flex-direction:column;gap:8px}
   .sw{display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none}
-  .sw span{font-size:13.5px;color:#c6d2de}
+  .sw span{font-size:13.5px;color:#2b3947}
   .sw input{position:absolute;opacity:0;pointer-events:none}
-  .track{width:36px;height:19px;background:#1e2833;position:relative;transition:background .16s;flex:none}
-  .track::after{content:"";position:absolute;top:3px;left:3px;width:13px;height:13px;background:#7c8a99;transition:transform .16s,background .16s}
-  .sw input:checked + .track{background:#3a2e1c}
-  .sw input:checked + .track::after{transform:translateX(15px);background:var(--accent)}
+  .track{width:36px;height:19px;background:#dfe6ee;position:relative;transition:background .16s;flex:none;border-radius:10px}
+  .track::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(23,33,44,.22);transition:transform .16s,background .16s}
+  .sw input:checked + .track{background:#f2d5b1}
+  .sw input:checked + .track::after{transform:translateX(17px);background:var(--accent)}
   .sw input:focus-visible + .track{outline:2px solid var(--accent);outline-offset:2px}
 
   .presets{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
   .presets button{
-    appearance:none;border:0;background:var(--panel-2);color:#c8d4e0;
+    appearance:none;border:0;background:var(--panel-2);color:#33414f;
     font-family:inherit;font-size:13px;padding:10px 8px;cursor:pointer;text-align:left;
-    transition:background .14s,color .14s;
+    transition:background .14s,color .14s,box-shadow .14s;
   }
   .presets button:hover{background:var(--panel-3)}
-  .presets button:active{background:#1b2530}
-  .presets button[aria-pressed="true"]{color:var(--accent);background:#161c23}
+  .presets button:active{background:#dfe7f0}
+  .presets button[aria-pressed="true"]{color:var(--accent);background:#fdf3e6;box-shadow:inset 0 0 0 1px #f0dcc0}
   .presets button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
   .btn{
@@ -169,25 +171,28 @@
   }
   .btn:hover{filter:brightness(1.08)}
   .btn:active{filter:brightness(.94)}
-  .btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
-  .btn.ghost{background:transparent;color:#9aa8b7;font-weight:500;margin-top:8px}
-  .btn.ghost:hover{background:var(--panel-2);color:#dbe5ef}
+  .btn:focus-visible{outline:2px solid #17212c;outline-offset:2px}
+  .btn.ghost{background:transparent;color:#5f6e7d;font-weight:500;margin-top:8px}
+  .btn.ghost:hover{background:var(--panel-2);color:#1a2430}
   .btn .dot{width:7px;height:7px;background:currentColor;border-radius:50%}
 
   .readout{
     background:var(--panel-2);padding:9px 11px;margin-top:8px;
-    font-size:11.5px;line-height:1.7;color:#8fa0b2;font-variant-numeric:tabular-nums;
+    font-size:11.5px;line-height:1.7;color:#5f6e7d;font-variant-numeric:tabular-nums;
   }
-  .readout b{color:#d7e2ec;font-weight:500}
-  .readout .k{color:#6b798a}
-  .formula{background:var(--panel-2);padding:12px 13px;margin-top:4px;font-size:12.5px;color:#a9b7c6;line-height:2}
-  .formula em{font-style:normal;color:#e8eff6}
+  .readout b{color:#1a2430;font-weight:500}
+  .readout .k{color:#78868f}
+  .formula{background:var(--panel-2);padding:12px 13px;margin-top:4px;font-size:12.5px;color:#55646f;line-height:2}
+  .formula em{font-style:normal;color:#1a2430}
   .formula .eq{color:var(--accent)}
-  .note{font-size:12px;line-height:1.7;color:#6d7b8c;margin:12px 0 0}
-  .foot{margin-top:22px;padding-top:14px;border-top:1px solid var(--line);font-size:11.5px;color:#4f5b6a;line-height:1.7}
+  .note{font-size:12px;line-height:1.7;color:#64727f;margin:12px 0 0}
+  .foot{margin-top:22px;padding-top:14px;border-top:1px solid var(--line);font-size:11.5px;color:#7a8794;line-height:1.7}
 
   @media (max-height:820px) and (min-width:821px){
     .field-note{display:none}
+  }
+  @media (max-width:1380px){
+    .view-foot .hint{display:none}
   }
   @media (max-width:1240px){
     .stage{grid-template-columns:minmax(0,1fr) 330px}
@@ -206,7 +211,8 @@
     .title{left:20px;top:20px}
     .title h1{font-size:21px}
     .hint{display:none}
-    .flow{left:20px;bottom:12px;font-size:11px}
+    .view-foot{left:20px;right:18px;bottom:12px}
+    .flow{font-size:11px}
   }
 </style>
 </head>
@@ -222,8 +228,10 @@
       <div class="rule"></div>
     </header>
 
-    <div class="flow">光路　光源 → 分束镜 → 两臂（M₁ / M₂）→ 分束镜 → 透镜 → 观察屏</div>
-    <div class="hint">拖动旋转 · 滚轮缩放 · 双击复位</div>
+    <div class="view-foot">
+      <div class="flow">光路　光源 → 分束镜 → 两臂（M₁ / M₂）→ 分束镜 → 透镜 → 观察屏</div>
+      <div class="hint">拖动旋转 · 滚轮缩放 · 双击复位</div>
+    </div>
     <button class="fs-btn" id="fsBtn" type="button" aria-label="全屏演示">全屏</button>
   </div>
 
@@ -242,7 +250,7 @@
       <div>中心　　2<em>d</em> = <em>m₀</em>λ　→　环数 ≈ <em>m₀</em>(1 − cos θ<sub>max</sub>)</div>
     </div>
     <p class="field-note">
-      <b>为什么是同心圆</b>　扩展光源上每一点都在屏上产生同一套圆环，只有在<b>无穷远</b>（或透镜焦面）处它们才彼此重合、条纹最清晰——这就是等倾条纹。环的半径只由倾角 θ 决定。
+      <b>为什么是同心圆</b>　扩展光源上每一点都在屏上产生同一套圆环，只有在<b>无穷远</b>（或透镜焦面）处它们才彼此重合、条纹最清晰——这就是等倾条纹。环的半径只由倾角 θ 决定。三维里的动镜位移做了放大示意。
     </p>
   </section>
 
@@ -316,7 +324,7 @@
    0. 状态
    ========================================================= */
 const P = {
-  d: 240, lam: 589, fov: 8, bright: 1.0,
+  d: 240, lam: 589, fov: 8, bright: 1.0, demoBoost: 0,
   az: -38, el: 23, dist: 5.9,
   showRays: true, showLabels: true, autoRot: false
 };
@@ -470,12 +478,12 @@ function addCyl(m,c,r,h,seg,col,axis){
 /* =========================================================
    4. 搭台：真实光路零件
    ========================================================= */
-const C_METAL=[0.135,0.155,0.185,1];
-const C_METAL2=[0.22,0.245,0.285,1];
-const C_MIRROR=[0.66,0.73,0.83,1];
-const C_DARK=[0.075,0.088,0.105,1];
-const C_GLASS=[0.42,0.60,0.78,0.26];
-const C_GLASS2=[0.52,0.66,0.80,0.17];
+const C_METAL=[0.400,0.430,0.470,1];
+const C_METAL2=[0.550,0.580,0.625,1];
+const C_MIRROR=[0.820,0.870,0.920,1];
+const C_DARK=[0.250,0.270,0.300,1];
+const C_GLASS=[0.26,0.48,0.72,0.32];
+const C_GLASS2=[0.34,0.54,0.74,0.24];
 
 function post(x,z,h){
   addCyl(OPAQUE,[x,TABLE+0.007,z],0.062,0.014,14,C_METAL2,1);
@@ -616,13 +624,13 @@ float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 void main(){
   vec2 uv=vUV;
   vec2 p=uv*2.0-1.0; p.x*=uRes.x/max(uRes.y,1.0);
-  vec3 top=vec3(0.100,0.130,0.170);
-  vec3 bot=vec3(0.024,0.032,0.043);
-  vec3 col=mix(bot,top,pow(uv.y,0.85));
-  float r=length(p-vec2(0.0,-0.02));
-  col+=vec3(0.055,0.085,0.112)*exp(-r*r*2.1);
-  col*=1.0-0.32*smoothstep(0.30,1.40,length(p));
-  col+=(hash(gl_FragCoord.xy)-0.5)*0.005;
+  vec3 top=vec3(0.980,0.984,0.990);
+  vec3 bot=vec3(0.830,0.868,0.912);
+  vec3 col=mix(bot,top,pow(uv.y,0.92));
+  float r=length(p-vec2(0.0,0.12));
+  col+=vec3(0.030,0.036,0.042)*exp(-r*r*2.0);
+  col*=1.0-0.075*smoothstep(0.35,1.45,length(p));
+  col+=(hash(gl_FragCoord.xy)-0.5)*0.0045;
   frag=vec4(col,1.0);
 }`;
 
@@ -645,7 +653,7 @@ void main(){
   float r3=max(dot(N,rimL),0.0);
   vec3 V=normalize(vec3(0.5,0.55,0.66));
   float rim=pow(1.0-max(dot(N,V),0.0),4.0);
-  vec3 col=vC.rgb*(0.20+0.92*k+0.40*f+0.30*r3)+vec3(0.24,0.34,0.46)*rim*0.85;
+  vec3 col=vC.rgb*(0.60+0.44*k+0.20*f+0.14*r3)+vec3(0.92,0.95,0.99)*rim*0.30;
   frag=vec4(col,vC.a);
 }`;
 
@@ -661,10 +669,10 @@ in float vT; out vec4 frag;
 uniform vec3 uCol; uniform float uTime,uAlpha;
 void main(){
   float s=fract(vT*0.55-uTime*0.42);
-  float head=pow(s,9.0);
-  float tail=pow(s,2.2)*0.28;
-  float a=uAlpha*(0.26+tail+2.6*head);
-  frag=vec4(uCol*a,1.0);
+  float head=pow(s,10.0);
+  vec3 col=mix(uCol,vec3(1.0,0.99,0.95),head*0.85);
+  float a=uAlpha*(0.66+0.34*head);
+  frag=vec4(col,a);
 }`;
 
 /* —— 台面网格 —— */
@@ -681,10 +689,10 @@ void main(){
   float l=1.0-smoothstep(0.0,fwidth(vP.x)*1.6+0.004,min(g.x,g.y));
   float r=length(vP.xz);
   float fade=1.0-smoothstep(1.10,2.30,r);
-  vec3 col=vec3(0.026,0.034,0.045);
-  col+=vec3(0.028,0.042,0.055)*exp(-r*r*0.85);
-  col+=vec3(0.100,0.130,0.170)*l*0.95;
-  frag=vec4(col,fade*0.96);
+  vec3 col=vec3(0.795,0.830,0.868);
+  col-=vec3(0.045,0.052,0.060)*exp(-r*r*0.75);
+  col-=vec3(0.135,0.150,0.170)*l*0.62;
+  frag=vec4(col,fade*0.97);
 }`;
 
 /* —— 屏上条纹 —— */
@@ -857,7 +865,7 @@ function draw(now){
   gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
   gl.clear(gl.DEPTH_BUFFER_BIT);
 
-  const dx=m2offset();
+  const dx=m2offset()+(P.demoBoost||0);
   if(dx!==lastM2){
     lastM2=dx;
     updateM2Beams(dx);
@@ -916,7 +924,7 @@ function draw(now){
 
   /* 光路 */
   if(P.showRays){
-    gl.blendFunc(gl.ONE,gl.ONE);
+    gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     gl.useProgram(flowProg);
     gl.uniformMatrix4fv(gl.getUniformLocation(flowProg,'uVP'),false,vp);
     gl.uniform1f(gl.getUniformLocation(flowProg,'uTime'),now/1000);
@@ -924,9 +932,10 @@ function draw(now){
       const aP=gl.getAttribLocation(flowProg,'aPos'), aT=gl.getAttribLocation(flowProg,'aT');
       gl.bindBuffer(gl.ARRAY_BUFFER,b.pos); gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP,3,gl.FLOAT,false,0,0);
       gl.bindBuffer(gl.ARRAY_BUFFER,b.t); gl.enableVertexAttribArray(aT); gl.vertexAttribPointer(aT,1,gl.FLOAT,false,0,0);
-      const c=b.col===0?tint:[0.50*tint[0]+0.30,0.58*tint[1]+0.34,0.70*tint[2]+0.30];
+      const beam=t=>[Math.pow(t[0],2.2)*0.96+0.02,Math.pow(t[1],2.2)*0.66+0.02,Math.pow(t[2],2.2)*0.22+0.03];
+      const c=b.col===0?beam(tint):beam(tint).map((v,i)=>v*0.86+[0.06,0.05,0.04][i]);
       gl.uniform3fv(gl.getUniformLocation(flowProg,'uCol'),c);
-      gl.uniform1f(gl.getUniformLocation(flowProg,'uAlpha'),0.55);
+      gl.uniform1f(gl.getUniformLocation(flowProg,'uAlpha'),0.9);
       gl.drawArrays(gl.TRIANGLES,0,b.count);
     }
   }
@@ -1146,7 +1155,7 @@ const demoLabel=document.getElementById('demoLabel');
 function startDemo(){
   demo.on=true; demo.t0=performance.now();
   demoLabel.textContent='停止演示';
-  demoBtn.style.background='#2a2113';
+  demoBtn.style.background='#a25c12';
   requestRender();
 }
 function stopDemo(){
@@ -1164,8 +1173,14 @@ function frame(now){
   lastFrame=now;
   if(demo.on){
     const t=(now-demo.t0)/1000;
-    P.d=230+160*Math.cos(t*0.55);
+    P.d=240+5*Math.cos(t*0.524);
+    const target=0.075*(Math.cos(t*0.524)-1);
+    P.demoBoost+=(target-P.demoBoost)*Math.min(1,dt*3.2);
     activePreset=null; needRender=true; syncUI();
+  }else if(!window.__freeze&&Math.abs(P.demoBoost)>1e-4){
+    P.demoBoost*=Math.max(0,1-dt*4);
+    if(Math.abs(P.demoBoost)<1e-4) P.demoBoost=0;
+    needRender=true;
   }
   if(P.autoRot){P.az+=dt*9;needRender=true;syncUI();}
   if(P.showRays) needRender=true;
@@ -1208,7 +1223,7 @@ recBtn.addEventListener('click',()=>{
   const t0=performance.now();
   (function loop(){
     const el=performance.now()-t0;
-    ctx.fillStyle='#04060a';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#f2f5f9';ctx.fillRect(0,0,W,H);
     const inset=430,pad=36;
     const availW=W-inset-pad*2;
     const sw=glCanvas.width, sh=glCanvas.height;
@@ -1217,10 +1232,10 @@ recBtn.addEventListener('click',()=>{
     ctx.drawImage(glCanvas,ox,(H-sh*scale)/2,sw*scale,sh*scale);
     const dx=W-pad-inset, dy=(H-inset)/2;
     ctx.drawImage(fieldCanvas,dx,dy,inset,inset);
-    ctx.strokeStyle='#1a232e';ctx.lineWidth=1;ctx.strokeRect(dx-0.5,dy-0.5,inset+1,inset+1);
-    ctx.fillStyle='#8593a3';ctx.font='500 15px "Microsoft YaHei UI",sans-serif';
+    ctx.strokeStyle='#dde5ee';ctx.lineWidth=1;ctx.strokeRect(dx-0.5,dy-0.5,inset+1,inset+1);
+    ctx.fillStyle='#5d6c7b';ctx.font='500 15px "Microsoft YaHei UI",sans-serif';
     ctx.fillText('观察屏视场 · 等倾条纹',dx,dy-12);
-    ctx.fillStyle='#e9eff5';ctx.font='600 26px "Microsoft YaHei UI",sans-serif';
+    ctx.fillStyle='#17212c';ctx.font='600 26px "Microsoft YaHei UI",sans-serif';
     ctx.fillText('迈克尔逊干涉仪',pad,58);
     /* 把 HTML 标注与光路说明也画进视频 */
     const gRect=glCanvas.getBoundingClientRect();
@@ -1230,13 +1245,13 @@ recBtn.addEventListener('click',()=>{
     document.querySelectorAll('.lab').forEach(elm=>{
       if(elm.style.display==='none')return;
       const r=elm.getBoundingClientRect();
-      ctx.fillStyle='#93a5b8';
+      ctx.fillStyle='#46586a';
       ctx.fillText(elm.textContent,
         ox+(r.left+r.width/2-gRect.left)*k,
         oy+(r.top+r.height/2-gRect.top)*k);
     });
     ctx.textAlign='left';
-    ctx.fillStyle='#5d6a79';ctx.font='500 13px "Microsoft YaHei UI",sans-serif';
+    ctx.fillStyle='#7a8794';ctx.font='500 13px "Microsoft YaHei UI",sans-serif';
     ctx.fillText('光路　光源 → 分束镜 → 两臂（M₁ / M₂）→ 分束镜 → 透镜 → 观察屏',pad,H-30);
     if(el<10000) requestAnimationFrame(loop); else rec.stop();
   })();
@@ -1267,9 +1282,10 @@ window.__P=P;
 window.__render=()=>{draw(performance.now());};
 window.__apply=o=>{Object.assign(P,o);syncUI();draw(performance.now());};
 window.__setDemoFrame=s=>{
-  P.d=230+160*Math.cos(s*0.55);
-  P.az=-38+20*Math.sin(s*0.6);
-  P.el=23+5*Math.sin(s*0.9);
+  P.d=240+5*Math.cos(s);
+  P.demoBoost=0.075*(Math.cos(s)-1);
+  P.az=-38+4*Math.sin(s);
+  P.el=23+1.5*Math.sin(2*s+0.7);
   syncUI();draw(performance.now());
 };
 window.__hideUI=v=>{
