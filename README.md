@@ -5,6 +5,10 @@
 
 面向课堂投屏讲解，也可直接分享链接让别人自己拖。
 
+![演示](michelson-demo.gif)
+
+在线版：<https://timevelyer.github.io/michelson-3d/>
+
 ## 直接使用
 
 打开 `index.html` 即可（双击、或拖进浏览器）。需要支持 WebGL2 的浏览器（Chrome / Edge / Firefox 新版）。
