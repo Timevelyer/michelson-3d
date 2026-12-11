@@ -7,22 +7,24 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070a0f'/%3E%3Cg fill='none' stroke='%234ade6a' stroke-width='2'%3E%3Ccircle cx='16' cy='16' r='11'/%3E%3Ccircle cx='16' cy='16' r='6'/%3E%3C/g%3E%3C/svg%3E">
 <style>
   :root{
-    --bg:#04060a;
-    --panel:#080b10;
-    --panel-2:#0d131a;
-    --panel-3:#131b24;
+    --bg:#070b12;
+    --panel:#0a0f17;
+    --panel-2:#0e1520;
+    --panel-3:#141d28;
     --ink:#e9eff5;
     --muted:#8593a3;
     --dim:#5a6675;
     --accent:#f0b45a;
     --accent-ink:#1a1206;
-    --line:#1a232e;
+    --line:#1c2733;
     --font:"PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
   }
   *{box-sizing:border-box}
   html,body{height:100%}
   body{
-    margin:0;background:var(--bg);color:var(--ink);
+    margin:0;color:var(--ink);
+    background:
+      radial-gradient(120% 90% at 32% 8%, #0f1824 0%, #070b12 46%, #05080d 100%);
     font-family:var(--font);font-size:15px;line-height:1.5;
     overflow:hidden;-webkit-font-smoothing:antialiased;
   }
@@ -81,7 +83,7 @@
   .field-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px;gap:8px}
   .field-head b{font-size:14px;font-weight:600;letter-spacing:.06em;color:#cfdae6}
   .field-head span{font-size:11.5px;color:var(--dim);letter-spacing:.04em}
-  #field{display:block;width:100%;aspect-ratio:1/1;background:#020407;border:1px solid var(--line)}
+  #field{display:block;width:100%;aspect-ratio:1/1;background:#04070c;border:1px solid var(--line)}
   .field-meta{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin-top:14px;background:var(--line)}
   .field-meta div{background:var(--panel-2);padding:9px 10px}
   .field-meta .k{display:block;font-size:11px;color:#6b798a;letter-spacing:.04em;margin-bottom:3px}
@@ -191,6 +193,8 @@
     .stage{grid-template-columns:minmax(0,1fr) 330px}
     .field{grid-column:1;grid-row:2;border-left:0;border-top:1px solid var(--line)}
     .panel{grid-column:2;grid-row:1 / span 2;height:100vh;position:sticky;top:0}
+    .presets{grid-template-columns:repeat(4,1fr);gap:6px}
+    .presets button{font-size:11.5px;padding:9px 2px;text-align:center}
     .stage{grid-template-rows:64vh auto;height:auto;min-height:100vh}
     body{overflow:auto}
     #field{max-width:420px}
@@ -384,7 +388,7 @@ function wavelengthRGB(nm){
 /* =========================================================
    3. 几何构建：所有零件烘焙进两个静态网格
    ========================================================= */
-const OPAQUE={p:[],n:[],c:[]}, GLASS={p:[],n:[],c:[]};
+const OPAQUE={p:[],n:[],c:[]}, GLASS={p:[],n:[],c:[]}, MOVING={p:[],n:[],c:[]};
 function tri(m,a,b,c,n,col){
   m.p.push(a[0],a[1],a[2], b[0],b[1],b[2], c[0],c[1],c[2]);
   for(let i=0;i<3;i++) m.n.push(n[0],n[1],n[2]);
@@ -498,13 +502,17 @@ addBox(OPAQUE,[0,0,ARM],[2*HALF,2*HALF,0.022],C_MIRROR);
 addBox(OPAQUE,[0,0,ARM+0.038],[2*HALF+0.035,2*HALF+0.035,0.052],C_DARK);
 post(0,ARM+0.04,POST_H);
 
-/* —— M₂ 动镜 + 测微器（x 轴臂） —— */
-addBox(OPAQUE,[ARM,0,0],[0.022,2*HALF,2*HALF],C_MIRROR);
-addBox(OPAQUE,[ARM+0.038,0,0],[0.052,2*HALF+0.035,2*HALF+0.035],C_DARK);
-addBox(OPAQUE,[ARM+0.095,0,0],[0.075,0.22,0.22],C_METAL);
-addCyl(OPAQUE,[ARM+0.165,0,0],0.040,0.08,16,C_METAL2,0);
-addCyl(OPAQUE,[ARM+0.225,0,0],0.058,0.026,24,C_METAL,0);
-post(ARM+0.095,0,POST_H);
+/* —— M₂ 动镜 + 测微器（x 轴臂） ——
+   镜面/镜座/滑块/测微头整体放进 MOVING 网格，局部坐标以镜面为原点 */
+addBox(MOVING,[0,0,0],[0.022,2*HALF,2*HALF],C_MIRROR);
+addBox(MOVING,[0.028,0,0],[0.032,2*HALF+0.02,2*HALF+0.02],C_DARK);
+addBox(MOVING,[0.075,0,0],[0.070,0.16,0.16],C_METAL);
+addCyl(MOVING,[0.150,0,0],0.010,0.10,10,C_METAL2,0);
+addCyl(MOVING,[0.215,0,0],0.033,0.062,18,C_METAL2,0);
+addCyl(MOVING,[0.253,0,0],0.047,0.020,24,C_METAL,0);
+/* 固定：滑座导轨 + 支杆 */
+addBox(OPAQUE,[ARM+0.095,-0.225,0],[0.64,0.028,0.12],C_METAL2);
+post(ARM+0.095,0,0.295);
 
 /* —— 透镜 + 观察屏（等倾条纹成在透镜焦面） —— */
 addCyl(GLASS,[OUT_X+0.055,0,0],0.300,0.010,48,[0.55,0.72,0.88,0.09],0);
@@ -516,16 +524,27 @@ post(OUT_X-0.016,0,POST_H);
    5. 光路：光源 → 分束镜 → 两臂 → 分束镜 → 观察屏
    ========================================================= */
 const S_PT=[0,0,SRC_Z+0.01], BS=[0,0,0], M1P=[0,0,ARM-0.014];
-const M2P=[ARM-0.014,0,0], OUTP=[OUT_X+0.01,0,0];
+const OUTP=[OUT_X+0.01,0,0], CP=[0.70,0,0];
 const off=(pts,dy)=>pts.map(p=>[p[0],p[1]+dy,p[2]]);
-const PATHS=[
+/* 动镜位移（示意放大：真实 0.34 mm 在这个尺度上几乎看不见） */
+const M2_TRAVEL=0.24, M2_CENTER=230, M2_SPAN=170;
+function m2offset(){
+  const t=(P.d-M2_CENTER)/M2_SPAN;
+  return Math.max(-1,Math.min(1,t))*M2_TRAVEL;
+}
+const STATIC_PATHS=[
   {pts:[S_PT,[0,0,-0.9],BS],col:0,rad:0.0100},
   {pts:off([BS,M1P],-0.0095),col:1,rad:0.0095},
   {pts:off([M1P,BS],0.0095),col:1,rad:0.0095},
-  {pts:off([BS,[0.70,0,0],M2P],-0.0095),col:1,rad:0.0095},
-  {pts:off([M2P,[0.70,0,0],BS],0.0095),col:1,rad:0.0095},
   {pts:[BS,OUTP],col:0,rad:0.0105}
 ];
+function m2Paths(dx){
+  const p=[ARM-0.014+dx,0,0];
+  return [
+    {pts:off([BS,CP,p],-0.0095),col:1,rad:0.0095},
+    {pts:off([p,CP,BS],0.0095),col:1,rad:0.0095}
+  ];
+}
 function buildTube(pts,radius,sides){
   const pos=[],t=[];
   let acc=0;
@@ -553,8 +572,12 @@ function buildTube(pts,radius,sides){
   return {pos:new Float32Array(pos),t:new Float32Array(t)};
 }
 const RAYS=[];
-for(const p of PATHS){
-  if(p.pts.length>1) RAYS.push({geo:buildTube(p.pts,p.rad||0.0055,6),col:p.col});
+for(const p of STATIC_PATHS){
+  RAYS.push({geo:buildTube(p.pts,p.rad,6),col:p.col});
+}
+const DYN_RAY_START=RAYS.length;
+for(const p of m2Paths(0)){
+  RAYS.push({geo:buildTube(p.pts,p.rad,6),col:p.col,dyn:true});
 }
 /* =========================================================
    6. WebGL
@@ -584,12 +607,31 @@ const FS_VS=`#version 300 es
 in vec2 aPos; out vec2 vUV;
 void main(){ vUV=aPos*0.5+0.5; gl_Position=vec4(aPos,0.0,1.0); }`;
 
+/* —— 背景 —— */
+const BG_FS=`#version 300 es
+precision highp float;
+in vec2 vUV; out vec4 frag;
+uniform vec2 uRes;
+float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+void main(){
+  vec2 uv=vUV;
+  vec2 p=uv*2.0-1.0; p.x*=uRes.x/max(uRes.y,1.0);
+  vec3 top=vec3(0.100,0.130,0.170);
+  vec3 bot=vec3(0.024,0.032,0.043);
+  vec3 col=mix(bot,top,pow(uv.y,0.85));
+  float r=length(p-vec2(0.0,-0.02));
+  col+=vec3(0.055,0.085,0.112)*exp(-r*r*2.1);
+  col*=1.0-0.32*smoothstep(0.30,1.40,length(p));
+  col+=(hash(gl_FragCoord.xy)-0.5)*0.005;
+  frag=vec4(col,1.0);
+}`;
+
 /* —— 实体 —— */
 const MESH_VS=`#version 300 es
 in vec3 aPos; in vec3 aNrm; in vec4 aCol;
-uniform mat4 uVP;
+uniform mat4 uVP; uniform vec3 uOff;
 out vec3 vN; out vec4 vC;
-void main(){ vN=aNrm; vC=aCol; gl_Position=uVP*vec4(aPos,1.0); }`;
+void main(){ vN=aNrm; vC=aCol; gl_Position=uVP*vec4(aPos+uOff,1.0); }`;
 const MESH_FS=`#version 300 es
 precision highp float;
 in vec3 vN; in vec4 vC; out vec4 frag;
@@ -597,11 +639,13 @@ void main(){
   vec3 N=normalize(vN);
   vec3 key=normalize(vec3(-0.42,0.80,0.44));
   vec3 fil=normalize(vec3(0.62,0.30,-0.72));
+  vec3 rimL=normalize(vec3(0.78,0.28,-0.26));
   float k=max(dot(N,key),0.0);
   float f=max(dot(N,fil),0.0);
+  float r3=max(dot(N,rimL),0.0);
   vec3 V=normalize(vec3(0.5,0.55,0.66));
   float rim=pow(1.0-max(dot(N,V),0.0),4.0);
-  vec3 col=vC.rgb*(0.16+0.95*k+0.42*f)+vec3(0.24,0.34,0.46)*rim*0.85;
+  vec3 col=vC.rgb*(0.20+0.92*k+0.40*f+0.30*r3)+vec3(0.24,0.34,0.46)*rim*0.85;
   frag=vec4(col,vC.a);
 }`;
 
@@ -636,11 +680,11 @@ void main(){
   vec2 g=abs(fract(vP.xz*2.0+0.5)-0.5);
   float l=1.0-smoothstep(0.0,fwidth(vP.x)*1.6+0.004,min(g.x,g.y));
   float r=length(vP.xz);
-  float fade=1.0-smoothstep(0.9,2.25,r);
-  vec3 col=vec3(0.014,0.018,0.024)*fade;
-  col+=vec3(0.030,0.038,0.048)*fade;
-  col+=vec3(0.085,0.115,0.150)*l*fade*0.9;
-  frag=vec4(col,1.0);
+  float fade=1.0-smoothstep(1.10,2.30,r);
+  vec3 col=vec3(0.026,0.034,0.045);
+  col+=vec3(0.028,0.042,0.055)*exp(-r*r*0.85);
+  col+=vec3(0.100,0.130,0.170)*l*0.95;
+  frag=vec4(col,fade*0.96);
 }`;
 
 /* —— 屏上条纹 —— */
@@ -680,7 +724,7 @@ void main(){
   float c=0.5+0.5*cos(6.28318530718*m);
   float I=pow(c,1.55);
   float mask=1.0-smoothstep(0.975,1.0,rho);
-  vec3 col=vec3(0.0035,0.0055,0.0085);
+  vec3 col=vec3(0.006,0.010,0.016);
   col+=uTint*I*uBright*mask*1.02;
   col+=vec3(0.05,0.07,0.09)*mask*(1.0-smoothstep(0.0,0.55,rho));
   col+=vec3(0.13,0.17,0.22)*(1.0-smoothstep(0.0,0.0045,abs(rho-1.0)));
@@ -690,6 +734,7 @@ void main(){
 }`;
 
 const meshProg=program(gl,MESH_VS,MESH_FS);
+const bgProg=program(gl,FS_VS,BG_FS);
 const flowProg=program(gl,FLOW_VS,FLOW_FS);
 const gridProg=program(gl,GRID_VS,GRID_FS);
 const ringProg=program(gl,RING_VS,RING_FS);
@@ -710,6 +755,7 @@ function makeMeshBuf(m){
 }
 const bufOpaque=makeMeshBuf(OPAQUE);
 const bufGlass=makeMeshBuf(GLASS);
+const bufMoving=makeMeshBuf(MOVING);
 
 function bindMesh(p,b){
   const a=gl.getAttribLocation(p,'aPos'), n=gl.getAttribLocation(p,'aNrm'), c=gl.getAttribLocation(p,'aCol');
@@ -747,13 +793,25 @@ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([
 
 /* 光路管 */
 const rayBufs=RAYS.map(r=>{
-  const b={count:r.geo.t.length,col:r.col};
+  const b={count:r.geo.t.length,col:r.col,dyn:!!r.dyn};
   b.pos=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b.pos);
-  gl.bufferData(gl.ARRAY_BUFFER,r.geo.pos,gl.STATIC_DRAW);
+  gl.bufferData(gl.ARRAY_BUFFER,r.geo.pos,gl.DYNAMIC_DRAW);
   b.t=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b.t);
-  gl.bufferData(gl.ARRAY_BUFFER,r.geo.t,gl.STATIC_DRAW);
+  gl.bufferData(gl.ARRAY_BUFFER,r.geo.t,gl.DYNAMIC_DRAW);
   return b;
 });
+function updateM2Beams(dx){
+  const paths=m2Paths(dx);
+  for(let i=0;i<paths.length;i++){
+    const geo=buildTube(paths[i].pts,paths[i].rad,6);
+    const b=rayBufs[DYN_RAY_START+i];
+    b.count=geo.t.length;
+    gl.bindBuffer(gl.ARRAY_BUFFER,b.pos);
+    gl.bufferData(gl.ARRAY_BUFFER,geo.pos,gl.DYNAMIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER,b.t);
+    gl.bufferData(gl.ARRAY_BUFFER,geo.t,gl.DYNAMIC_DRAW);
+  }
+}
 
 /* 全屏三角形 */
 const quadBuf=gl.createBuffer();
@@ -771,8 +829,9 @@ function camera(){
   const dir=[Math.cos(el)*Math.cos(az),Math.sin(el),Math.cos(el)*Math.sin(az)];
   return {eye:V.mul(dir,P.dist),fwd:V.norm(V.mul(dir,-1))};
 }
-const FIT_REF=5.9, FIT_W=4.35, FIT_H=2.05;
+const FIT_REF=5.9, FIT_W=4.15, FIT_H=2.40;
 let dpr=Math.min(window.devicePixelRatio||1,1.75);
+let lastM2=null;
 function sizeCanvas(cv){
   const r=cv.getBoundingClientRect();
   const w=Math.max(1,Math.round(r.width*dpr));
@@ -786,29 +845,52 @@ function draw(now){
   const C=camera(), tint=wavelengthRGB(P.lam);
   const W=glCanvas.width,H=glCanvas.height;
   gl.viewport(0,0,W,H);
-  gl.clearColor(0.008,0.011,0.016,1);
-  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  gl.enable(gl.DEPTH_TEST);
-  gl.depthMask(true);
-  gl.disable(gl.BLEND);
+  gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(false);
+  /* 背景：深蓝灰渐变 + 柔和光晕 + 抖动消带 */
+  gl.useProgram(bgProg);
+  gl.bindBuffer(gl.ARRAY_BUFFER,quadBuf);
+  const aBG=gl.getAttribLocation(bgProg,'aPos');
+  gl.enableVertexAttribArray(aBG);
+  gl.vertexAttribPointer(aBG,2,gl.FLOAT,false,0,0);
+  gl.uniform2f(gl.getUniformLocation(bgProg,'uRes'),W,H);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
+  gl.clear(gl.DEPTH_BUFFER_BIT);
+
+  const dx=m2offset();
+  if(dx!==lastM2){
+    lastM2=dx;
+    updateM2Beams(dx);
+    LABC[4].p[0]=ARM+dx;
+  }
   const aspect=W/H;
   const need=Math.max(FIT_H,FIT_W/aspect);
   const fovY=2*Math.atan(need/(2*FIT_REF));
   const vp=mul(perspective(fovY,aspect,0.05,80),lookAt(C.eye,[0,0.02,-0.14],[0,1,0]));
 
   /* 台面 */
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
   gl.useProgram(gridProg);
   gl.bindBuffer(gl.ARRAY_BUFFER,gridBuf);
   const aG=gl.getAttribLocation(gridProg,'aPos');
   gl.enableVertexAttribArray(aG); gl.vertexAttribPointer(aG,3,gl.FLOAT,false,0,0);
   gl.uniformMatrix4fv(gl.getUniformLocation(gridProg,'uVP'),false,vp);
   gl.drawArrays(gl.TRIANGLES,0,6);
+  gl.disable(gl.BLEND);
 
   /* 不透明零件 */
   gl.useProgram(meshProg);
   gl.uniformMatrix4fv(gl.getUniformLocation(meshProg,'uVP'),false,vp);
+  gl.uniform3f(gl.getUniformLocation(meshProg,'uOff'),0,0,0);
   bindMesh(meshProg,bufOpaque);
   gl.drawArrays(gl.TRIANGLES,0,bufOpaque.count);
+
+  /* 动镜组：随 d 沿 x 平移（局部坐标以镜面为原点） */
+  gl.uniform3f(gl.getUniformLocation(meshProg,'uOff'),ARM+dx,0,0);
+  bindMesh(meshProg,bufMoving);
+  gl.drawArrays(gl.TRIANGLES,0,bufMoving.count);
+  gl.uniform3f(gl.getUniformLocation(meshProg,'uOff'),0,0,0);
 
   /* 观察屏条纹 */
   gl.useProgram(ringProg);
@@ -942,6 +1024,8 @@ function updateLabels(vp){
   }
   items.forEach(it=>{
     it.ty=Math.max(14,Math.min(rect.height-12,it.ty));
+    it.tx=Math.max(it.w/2+8,Math.min(rect.width-it.w/2-8,it.tx));
+    it.el.style.left=it.tx+'px';
     it.el.style.top=it.ty+'px';
     it.ln.setAttribute('x1',it.sx);it.ln.setAttribute('y1',it.sy);
     it.ln.setAttribute('x2',it.tx);it.ln.setAttribute('y2',it.ty);
@@ -1080,7 +1164,7 @@ function frame(now){
   lastFrame=now;
   if(demo.on){
     const t=(now-demo.t0)/1000;
-    P.d=240+95*Math.cos(t*0.55);
+    P.d=230+160*Math.cos(t*0.55);
     activePreset=null; needRender=true; syncUI();
   }
   if(P.autoRot){P.az+=dt*9;needRender=true;syncUI();}
@@ -1183,7 +1267,7 @@ window.__P=P;
 window.__render=()=>{draw(performance.now());};
 window.__apply=o=>{Object.assign(P,o);syncUI();draw(performance.now());};
 window.__setDemoFrame=s=>{
-  P.d=240+95*Math.cos(s*0.55);
+  P.d=230+160*Math.cos(s*0.55);
   P.az=-38+20*Math.sin(s*0.6);
   P.el=23+5*Math.sin(s*0.9);
   syncUI();draw(performance.now());
