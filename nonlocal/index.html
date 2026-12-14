@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>迈克尔逊干涉仪 · 三维非定域干涉场可视化</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root{
+    --bg: #06080f;
+    --panel: rgba(13, 17, 28, 0.88);
+    --edge: rgba(120, 160, 255, 0.13);
+    --edge-hi: rgba(120, 200, 255, 0.35);
+    --txt: #c3cde4;
+    --dim: #7885a3;
+    --acc: #56d2ff;
+    --acc2: #a98bff;
+  }
+  html, body { height: 100%; }
+  body{
+    background:
+      radial-gradient(1300px 760px at 18% -12%, rgba(40, 84, 190, 0.20), transparent 62%),
+      radial-gradient(900px 620px at 104% 112%, rgba(126, 66, 210, 0.16), transparent 60%),
+      var(--bg);
+    color: var(--txt);
+    font-family: "Inter", "Segoe UI", "PingFang SC", "Microsoft YaHei", "Source Han Sans SC", sans-serif;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app{ display: grid; grid-template-rows: auto 1fr; height: 100vh; }
+
+  /* ---------- 顶栏 ---------- */
+  header{
+    display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap;
+    padding: 13px 22px 11px;
+    border-bottom: 1px solid var(--edge);
+    background: linear-gradient(180deg, rgba(16,22,38,0.72), rgba(10,13,22,0.30));
+    backdrop-filter: blur(10px);
+  }
+  header h1{
+    font-size: 15px; font-weight: 600; letter-spacing: 0.6px;
+    background: linear-gradient(92deg, #8fe6ff, #b9a4ff 62%, #ffb0d8);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    white-space: nowrap;
+  }
+  header .sub{
+    font-size: 11.5px; color: var(--dim); letter-spacing: 0.3px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  header .tag{
+    margin-left: auto; font-size: 10.5px; letter-spacing: 1.2px; color: #6f7d9c;
+    border: 1px solid var(--edge); border-radius: 999px; padding: 3px 10px;
+    white-space: nowrap;
+  }
+  header a.tag{
+    text-decoration: none; transition: all 0.16s ease;
+  }
+  header a.tag:hover{
+    color: #bfe4ff; border-color: var(--edge-hi);
+    box-shadow: 0 0 10px rgba(70, 180, 255, 0.18);
+  }
+
+  /* ---------- 主体三栏 ---------- */
+  .main{
+    display: grid;
+    grid-template-columns: 292px minmax(0, 1fr) 316px;
+    min-height: 0;
+  }
+
+  /* ---------- 侧栏通用 ---------- */
+  aside{
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+    overflow-y: auto; overflow-x: hidden;
+    padding: 14px 15px 26px;
+  }
+  aside.left{ border-right: 1px solid var(--edge); }
+  aside.right{ border-left: 1px solid var(--edge); }
+  aside::-webkit-scrollbar{ width: 5px; }
+  aside::-webkit-scrollbar-thumb{ background: rgba(120,160,255,0.20); border-radius: 3px; }
+  aside::-webkit-scrollbar-track{ background: transparent; }
+
+  section + section{ margin-top: 17px; }
+  section > h2{
+    font-size: 10.5px; font-weight: 600; letter-spacing: 1.6px;
+    color: #7f8db0; text-transform: uppercase;
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 11px;
+  }
+  section > h2::after{
+    content: ""; flex: 1; height: 1px;
+    background: linear-gradient(90deg, var(--edge), transparent);
+  }
+
+  /* ---------- 滑块行 ---------- */
+  .row{
+    display: grid;
+    grid-template-columns: 62px 1fr 54px;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 9px;
+  }
+  .row > label{
+    font-size: 11.5px; color: #98a5c4; white-space: nowrap;
+  }
+  .row > output{
+    font-size: 11px; color: var(--acc); text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-family: "SF Mono", "Consolas", monospace;
+  }
+  input[type=range]{
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 3px; border-radius: 2px;
+    background: rgba(120, 160, 255, 0.16);
+    outline: none; cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance: none; appearance: none;
+    width: 12px; height: 12px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #d8f6ff, #45b8ee 68%, #2a7fc4);
+    border: 1px solid rgba(190, 240, 255, 0.55);
+    box-shadow: 0 0 8px rgba(70, 190, 255, 0.55);
+    cursor: grab;
+  }
+  input[type=range]::-webkit-slider-thumb:active{ cursor: grabbing; }
+  input[type=range]::-moz-range-thumb{
+    width: 12px; height: 12px; border-radius: 50%; border: 1px solid #b8ecff;
+    background: #45b8ee; box-shadow: 0 0 8px rgba(70,190,255,0.55);
+  }
+
+  /* ---------- 复选 ---------- */
+  .chk{
+    display: flex; align-items: center; gap: 7px;
+    font-size: 11.5px; color: #98a5c4; cursor: pointer;
+    padding: 4px 0; user-select: none;
+  }
+  .chk input{
+    -webkit-appearance: none; appearance: none;
+    width: 13px; height: 13px; border-radius: 3px;
+    border: 1px solid rgba(120,160,255,0.35);
+    background: rgba(120,160,255,0.06);
+    position: relative; cursor: pointer; flex: none;
+  }
+  .chk input:checked{
+    background: linear-gradient(135deg, #2f9ed6, #6f6ce0);
+    border-color: rgba(150,220,255,0.75);
+    box-shadow: 0 0 8px rgba(80,180,255,0.45);
+  }
+  .chk input:checked::after{
+    content: ""; position: absolute; left: 3.4px; top: 0.8px;
+    width: 4px; height: 7.5px;
+    border: solid #eaf9ff; border-width: 0 1.6px 1.6px 0;
+    transform: rotate(42deg);
+  }
+
+  /* ---------- 按钮 ---------- */
+  .btns{ display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 4px; }
+  .btns.three{ grid-template-columns: 1fr 1fr 1fr; }
+  button{
+    font-family: inherit; font-size: 11px; color: #a9b8d8;
+    padding: 6px 4px; border-radius: 6px; cursor: pointer;
+    background: rgba(120,160,255,0.07);
+    border: 1px solid var(--edge);
+    transition: all 0.16s ease;
+    letter-spacing: 0.2px;
+  }
+  button:hover{
+    background: rgba(90,190,255,0.16);
+    border-color: var(--edge-hi);
+    color: #d8ecff;
+    box-shadow: 0 0 12px rgba(70,180,255,0.20);
+  }
+  button:active{ transform: translateY(1px); }
+
+  /* ---------- 舞台 ---------- */
+  .stage{ position: relative; overflow: hidden; min-height: 0; }
+  .stage canvas{ position: absolute; left: 0; top: 0; display: block; }
+  #fx{ touch-action: none; cursor: grab; }
+  #fx.dragging{ cursor: grabbing; }
+  #ov{ pointer-events: none; }
+
+  .hud{
+    position: absolute; left: 16px; top: 14px;
+    font-size: 10.5px; color: #5d6a87; line-height: 1.75;
+    pointer-events: none; letter-spacing: 0.3px;
+  }
+  .hud b{ color: #8fa4cb; font-weight: 500; }
+  .hud .k{
+    display: inline-block; min-width: 15px; text-align: center;
+    border: 1px solid rgba(120,160,255,0.22); border-radius: 3px;
+    padding: 0 4px; color: #9fb4d8; font-size: 9.5px;
+  }
+
+  .legend{
+    position: absolute; left: 16px; bottom: 14px;
+    display: flex; gap: 14px; font-size: 10.5px; color: #64718e;
+    pointer-events: none;
+  }
+  .legend span{ display: flex; align-items: center; gap: 5px; }
+  .legend i{
+    width: 7px; height: 7px; border-radius: 50%; display: block;
+  }
+
+  /* ---------- 右栏：截面 ---------- */
+  .secwrap{
+    position: relative; width: 100%; aspect-ratio: 1 / 1;
+    border-radius: 8px; overflow: hidden;
+    border: 1px solid rgba(120,160,255,0.16);
+    background: #04060c;
+    box-shadow: inset 0 0 30px rgba(0,0,0,0.6);
+  }
+  .secwrap canvas{ width: 100%; height: 100%; display: block; image-rendering: auto; }
+  .secwrap .corner{
+    position: absolute; width: 9px; height: 9px;
+    border: 1px solid rgba(90, 210, 255, 0.45);
+  }
+  .secwrap .c1{ left: 5px; top: 5px; border-right: 0; border-bottom: 0; }
+  .secwrap .c2{ right: 5px; top: 5px; border-left: 0; border-bottom: 0; }
+  .secwrap .c3{ left: 5px; bottom: 5px; border-right: 0; border-top: 0; }
+  .secwrap .c4{ right: 5px; bottom: 5px; border-left: 0; border-top: 0; }
+  .secwrap .lbl{
+    position: absolute; left: 9px; bottom: 7px;
+    font-size: 9.5px; color: rgba(120, 190, 240, 0.55); letter-spacing: 0.8px;
+    pointer-events: none;
+  }
+
+  .readout{ margin-top: 12px; }
+  .kv{
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 5px 0;
+    border-bottom: 1px dashed rgba(120, 160, 255, 0.09);
+    font-size: 11px;
+  }
+  .kv:last-child{ border-bottom: 0; }
+  .kv span{ color: #7b88a6; }
+  .kv b{
+    color: #b9c8e6; font-weight: 500;
+    font-family: "SF Mono", "Consolas", monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
+  }
+  .kv b.hi{ color: var(--acc); }
+
+  .note{
+    margin-top: 12px; padding: 10px 11px;
+    font-size: 10.8px; line-height: 1.85; color: #7d8aa8;
+    background: rgba(90, 150, 255, 0.045);
+    border-left: 2px solid rgba(90, 190, 255, 0.35);
+    border-radius: 0 6px 6px 0;
+  }
+  .note em{ color: #9fc4e8; font-style: normal; }
+  .note code{
+    font-family: "SF Mono", "Consolas", monospace; font-size: 10.5px;
+    color: #8fd8ff; background: rgba(90,190,255,0.08);
+    padding: 0 3px; border-radius: 3px;
+  }
+
+  /* ---------- 窄屏 ---------- */
+  @media (max-width: 1180px){
+    .main{ grid-template-columns: 268px minmax(0, 1fr); grid-template-rows: minmax(0,1fr) auto; }
+    aside.right{
+      grid-column: 1 / -1;
+      display: grid; grid-template-columns: 190px 1fr 1fr; gap: 16px;
+      border-left: 0; border-top: 1px solid var(--edge);
+      padding: 12px 16px 14px; max-height: 230px;
+    }
+    aside.right section + section{ margin-top: 0; }
+  }
+  @media (max-width: 860px){
+    .main{ grid-template-columns: 1fr; grid-template-rows: auto minmax(0,1fr) auto; }
+    aside.left{ max-height: 250px; border-right: 0; border-bottom: 1px solid var(--edge); }
+    aside.right{ grid-template-columns: 1fr; max-height: 280px; }
+    header .tag{ display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>迈克尔逊干涉仪 · 三维非定域干涉场</h1>
+    <span class="sub">双点光源等效模型 &nbsp;|&nbsp; 旋转双曲面族 &nbsp;|&nbsp; 平面截取</span>
+    <a class="tag" href="https://timevelyer.github.io/michelson-3d/">← 等倾干涉演示</a>
+  </header>
+
+  <div class="main">
+    <!-- ================= 左：控制 ================= -->
+    <aside class="left">
+      <section>
+        <h2>观察视角</h2>
+        <div class="row">
+          <label>方位角 α</label>
+          <input id="az" type="range" min="0" max="360" step="1" value="38" />
+          <output id="az-v">38°</output>
+        </div>
+        <div class="row">
+          <label>仰角 β</label>
+          <input id="el" type="range" min="-89" max="89" step="1" value="18" />
+          <output id="el-v">18°</output>
+        </div>
+        <div class="row">
+          <label>缩放</label>
+          <input id="zoom" type="range" min="0.55" max="2.60" step="0.01" value="1" />
+          <output id="zoom-v">1.00×</output>
+        </div>
+        <label class="chk"><input id="autoRotate" type="checkbox" checked /> 自动旋转视角</label>
+        <div class="btns three">
+          <button data-view="axis">沿轴观察</button>
+          <button data-view="side">侧视</button>
+          <button data-view="iso">等轴测</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>点光源系统</h2>
+        <div class="row">
+          <label>间距 d</label>
+          <input id="dist" type="range" min="0.12" max="1.20" step="0.005" value="0.80" />
+          <output id="d-v">0.800</output>
+        </div>
+        <div class="row">
+          <label>波长 λ</label>
+          <input id="lambda" type="range" min="0.045" max="0.300" step="0.001" value="0.120" />
+          <output id="lam-v">0.120</output>
+        </div>
+        <div class="row">
+          <label>亮度</label>
+          <input id="exposure" type="range" min="0.40" max="2.20" step="0.01" value="1.05" />
+          <output id="expo-v">1.00</output>
+        </div>
+        <label class="chk"><input id="showSources" type="checkbox" checked /> 显示点光源标记</label>
+      </section>
+
+      <section>
+        <h2>截面平面</h2>
+        <div class="row">
+          <label>法向倾角 θ</label>
+          <input id="planeTilt" type="range" min="0" max="90" step="1" value="0" />
+          <output id="tilt-v">0°</output>
+        </div>
+        <div class="row">
+          <label>法向方位 φ</label>
+          <input id="planeYaw" type="range" min="0" max="360" step="1" value="0" />
+          <output id="yaw-v">0°</output>
+        </div>
+        <div class="row">
+          <label>位置 s</label>
+          <input id="planePos" type="range" min="-1.20" max="1.20" step="0.005" value="1.02" />
+          <output id="pos-v">1.02</output>
+        </div>
+        <label class="chk"><input id="showPlane" type="checkbox" checked /> 在三维视图中显示截面</label>
+      </section>
+
+      <section>
+        <h2>显示</h2>
+        <label class="chk"><input id="showAxes" type="checkbox" checked /> 三维坐标系 XYZ</label>
+        <label class="chk"><input id="showFog" type="checkbox" checked /> 景深衰减</label>
+        <div class="btns"><button id="resetBtn">恢复默认参数</button></div>
+      </section>
+
+      <section>
+        <h2>导出</h2>
+        <div class="btns">
+          <button id="shotBtn">保存视图 PNG</button>
+          <button id="recBtn">录制旋转动画</button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- ================= 中：三维视图 ================= -->
+    <div class="stage" id="stage">
+      <canvas id="fx"></canvas>
+      <canvas id="ov"></canvas>
+      <div class="hud">
+        <b>拖动</b> 旋转视角 &nbsp;·&nbsp; <b>滚轮</b> 缩放<br />
+        <span class="k">S₁</span> (−d/2, 0, 0) &nbsp; <span class="k">S₂</span> (+d/2, 0, 0)
+      </div>
+      <div class="legend">
+        <span><i style="background:#6ecbff;box-shadow:0 0 8px #6ecbff"></i>亮纹曲面</span>
+        <span><i style="background:#ff7fd0;box-shadow:0 0 8px #ff7fd0"></i>截面平面</span>
+      </div>
+    </div>
+
+    <!-- ================= 右：截面图样 ================= -->
+    <aside class="right">
+      <section>
+        <h2>平面截取图样</h2>
+        <div class="secwrap">
+          <canvas id="sec" width="256" height="256"></canvas>
+          <i class="corner c1"></i><i class="corner c2"></i>
+          <i class="corner c3"></i><i class="corner c4"></i>
+          <div class="lbl">SECTION</div>
+        </div>
+      </section>
+
+      <section>
+        <h2>实时读数</h2>
+        <div class="readout">
+          <div class="kv"><span>光程差判据</span><b>Δ = mλ</b></div>
+          <div class="kv"><span>最大干涉级次</span><b class="hi" id="i-mmax">6</b></div>
+          <div class="kv"><span>亮纹曲面数</span><b id="i-faces">12</b></div>
+          <div class="kv"><span>渲染采样点</span><b id="i-pts">32 000</b></div>
+          <div class="kv"><span>平面中心</span><b id="i-center">(1.02, 0, 0)</b></div>
+          <div class="kv"><span>平面法向</span><b id="i-normal">(1, 0, 0)</b></div>
+        </div>
+      </section>
+
+      <section>
+        <h2>模型说明</h2>
+        <div class="note">
+          两个相干点光源 S₁、S₂ 在空间叠加，光程差
+          <code>Δ = r₁ − r₂</code> 满足 <code>Δ = mλ</code> 的等值面，是以 S₁、S₂ 为焦点的
+          <em>旋转双曲面族</em>。<br />
+          平面截取时：法向平行轴向得 <em>同心圆环</em>，法向垂直轴向得 <em>双曲线族</em>，
+          过两光源中点得 <em>中央亮面</em>。
+        </div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ============================================================
+   1. 全局状态
+   ============================================================ */
+const S = {
+  d: 0.800,          // 两相干点光源间距
+  lambda: 0.120,     // 波长（任意单位，按比例控制条纹疏密）
+  az: 38,            // 观察方位角（°）
+  el: 18,            // 观察仰角（°）
+  zoom: 1.00,
+  exposure: 1.05,
+  autoRotate: true,
+  planeTilt: 0,      // 截面法向倾角（°）：0 时法向沿 +X
+  planeYaw: 0,       // 法向绕 X 轴的方位（°）
+  planePos: 1.02,    // 截面沿法向的平移量 s
+  showAxes: true,
+  showPlane: true,
+  showSources: true,
+  showFog: true
+};
+
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => (v < a ? a : (v > b ? b : v));
+const PLANE_HALF = 1.26;   // 截面平面半边长
+const BOUND = 1.34;        // 三维场显示边界
+
+/* ============================================================
+   2. DOM
+   ============================================================ */
+const $ = (id) => document.getElementById(id);
+const stage = $('stage');
+const fx = $('fx');
+const ov = $('ov');
+const sec = $('sec');
+
+const fx2d = fx.getContext('2d', { alpha: false });
+const ov2d = ov.getContext('2d');
+const sec2d = sec.getContext('2d');
+
+/* ============================================================
+   3. 光谱着色
+   ============================================================ */
+function hsl2rgb(h, s, l){
+  h = (((h % 360) + 360) % 360) / 360;
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+  const p = 2 * l - q;
+  const f = (t) => {
+    if (t < 0) t += 1;
+    if (t > 1) t -= 1;
+    if (t < 1/6) return p + (q - p) * 6 * t;
+    if (t < 1/2) return q;
+    if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+    return p;
+  };
+  return [f(h + 1/3) * 255, f(h) * 255, f(h - 1/3) * 255];
+}
+
+let COL = [110, 220, 255];
+function updateColor(){
+  // 波长 0.045 → 紫 ; 0.300 → 红
+  const t = clamp((S.lambda - 0.045) / (0.300 - 0.045), 0, 1);
+  COL = hsl2rgb(278 * (1 - t), 0.96, 0.62);
+}
+
+/* ============================================================
+   4. 几何构建：Δ = mλ 的旋转双曲面族
+   ------------------------------------------------------------
+   焦点 S1(-d/2,0,0), S2(+d/2,0,0)
+   半实轴 a = mλ/2 ,  半虚轴 b = √(c² − a²) ,  c = d/2
+   曲面： x²/a² − (y²+z²)/b² = 1
+   参数化：x = ±a·cosh v ,  ρ = b·sinh v
+   ============================================================ */
+const PTS = { arr: null, count: 0, faces: 0 };
+
+function buildPoints(){
+  const d = S.d, lam = S.lambda;
+  const c = d * 0.5;
+  const mMax = clamp(Math.floor((d / lam) * 0.9999), 1, 40);
+
+  const faces = [];
+  for (let m = 1; m <= mMax; m++){
+    const a = m * lam * 0.5;
+    const b2 = c * c - a * a;
+    if (b2 <= 1e-7) continue;
+    const b = Math.sqrt(b2);
+
+    // 横向半径上限：同时受 x 边界与横截面边界约束
+    let rhoLim = 1.24;
+    const coshMax = BOUND / a;
+    if (coshMax > 1) rhoLim = Math.min(rhoLim, b * Math.sqrt(coshMax * coshMax - 1));
+    if (rhoLim < 1e-3) continue;
+
+    faces.push({ a, b, rhoLim, sgn:  1 });   // 靠近 S2 的一叶
+    faces.push({ a, b, rhoLim, sgn: -1 });   // 靠近 S1 的一叶
+  }
+
+  const nF = faces.length;
+  PTS.faces = nF;
+  if (nF === 0){ PTS.arr = new Float32Array(0); PTS.count = 0; return; }
+
+  // 采样预算：面越多，每面越稀，保证总点数可控
+  const BUDGET = 80000;
+  const nTheta = clamp(Math.round(Math.sqrt(BUDGET * 1.6 / nF)), 20, 110);
+  const nRho = clamp(Math.floor(BUDGET / (nF * nTheta)), 8, 46);
+
+  const perFace = nRho * nTheta + 1;
+  const arr = new Float32Array(nF * perFace * 3);
+  let p = 0;
+
+  for (let fi = 0; fi < nF; fi++){
+    const f = faces[fi];
+    const a = f.a, b = f.b, rhoLim = f.rhoLim, sgn = f.sgn;
+
+    // 顶点（曲面最窄处）
+    arr[p++] = sgn * a; arr[p++] = 0; arr[p++] = 0;
+
+    for (let i = 1; i <= nRho; i++){
+      const t = i / nRho;
+      const rho = rhoLim * Math.pow(t, 0.75);       // 腰部加密
+      const x = sgn * a * Math.sqrt(1 + (rho / b) * (rho / b));
+      for (let j = 0; j < nTheta; j++){
+        // 切向抖动半格：打散规则经线，又不破坏条纹面的厚度
+        const th = TAU * (j + (Math.random() - 0.5) * 0.85) / nTheta;
+        const rr = rho + (Math.random() - 0.5) * 0.006;
+        arr[p++] = x + (Math.random() - 0.5) * 0.003;
+        arr[p++] = rr * Math.cos(th);
+        arr[p++] = rr * Math.sin(th);
+      }
+    }
+  }
+
+  PTS.arr = arr;
+  PTS.count = p / 3;
+}
+
+/* ============================================================
+   5. 截面平面几何
+   ============================================================ */
+let PG = null;
+function planeGeom(){
+  const ti = S.planeTilt * Math.PI / 180;
+  const ya = S.planeYaw * Math.PI / 180;
+  const nx = Math.cos(ti);
+  const ny = Math.sin(ti) * Math.cos(ya);
+  const nz = Math.sin(ti) * Math.sin(ya);
+  const s = S.planePos;
+
+  const C = [nx * s, ny * s, nz * s];
+  const n = [nx, ny, nz];
+
+  // 平面内正交基 U（右）、V（上）
+  const ax = Math.abs(nx) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+  let U = [
+    n[1] * ax[2] - n[2] * ax[1],
+    n[2] * ax[0] - n[0] * ax[2],
+    n[0] * ax[1] - n[1] * ax[0]
+  ];
+  const lu = Math.hypot(U[0], U[1], U[2]) || 1;
+  U = [U[0] / lu, U[1] / lu, U[2] / lu];
+  const V = [
+    U[1] * n[2] - U[2] * n[1],
+    U[2] * n[0] - U[0] * n[2],
+    U[0] * n[1] - U[1] * n[0]
+  ];
+
+  PG = { C, n, U, V };
+}
+
+/* ============================================================
+   6. 光强 → 色表 / 截面纹理
+   ------------------------------------------------------------
+   I = |A1 e^{ikr1} + A2 e^{ikr2}|² 归一化后乘 r1·r2 做衰减补偿：
+   I ∝ (r1/r2 + r2/r1 + 2cos(kΔ)) / 4  ∈ [0,1]
+   ============================================================ */
+const SECN = 256;
+const secTex = document.createElement('canvas');
+secTex.width = SECN; secTex.height = SECN;
+const secTex2d = secTex.getContext('2d');
+const secImg = secTex2d.createImageData(SECN, SECN);
+const LUT = new Array(256);
+
+// 三维视图中使用的羽化版本：边缘径向淡出，避免生硬的方块边界
+const fadeTex = document.createElement('canvas');
+fadeTex.width = SECN; fadeTex.height = SECN;
+const fadeTex2d = fadeTex.getContext('2d');
+
+function buildFadeTex(){
+  fadeTex2d.setTransform(1, 0, 0, 1, 0, 0);
+  fadeTex2d.globalCompositeOperation = 'source-over';
+  fadeTex2d.clearRect(0, 0, SECN, SECN);
+  fadeTex2d.drawImage(secTex, 0, 0);
+
+  fadeTex2d.globalCompositeOperation = 'destination-in';
+  const g = fadeTex2d.createRadialGradient(SECN/2, SECN/2, 0, SECN/2, SECN/2, SECN*0.5);
+  g.addColorStop(0.00, 'rgba(0,0,0,1.00)');
+  g.addColorStop(0.86, 'rgba(0,0,0,1.00)');
+  g.addColorStop(0.97, 'rgba(0,0,0,0.55)');
+  g.addColorStop(1.00, 'rgba(0,0,0,0.00)');
+  fadeTex2d.fillStyle = g;
+  fadeTex2d.fillRect(0, 0, SECN, SECN);
+
+  fadeTex2d.globalCompositeOperation = 'source-over';
+}
+
+function buildLUT(){
+  const r = COL[0], g = COL[1], b = COL[2];
+  for (let i = 0; i < 256; i++){
+    const t = i / 255;
+    const lum = Math.pow(t, 1.15);
+    const w = Math.pow(t, 3.2) * 0.62;     // 高光向白炽过渡
+    LUT[i] = [
+      r * lum * (1 - w) + 255 * w,
+      g * lum * (1 - w) + 255 * w,
+      b * lum * (1 - w) + 255 * w
+    ];
+  }
+}
+
+function renderSection(){
+  if (!PG) return;
+  const C = PG.C, U = PG.U, V = PG.V;
+  const k = TAU / S.lambda;
+  const hc = S.d * 0.5;
+  const data = secImg.data;
+  const h = PLANE_HALF;
+  let p = 0;
+
+  for (let j = 0; j < SECN; j++){
+    const v = (1 - 2 * (j + 0.5) / SECN) * h;
+    for (let i = 0; i < SECN; i++){
+      const u = (2 * (i + 0.5) / SECN - 1) * h;
+
+      const x = C[0] + U[0] * u + V[0] * v;
+      const y = C[1] + U[1] * u + V[1] * v;
+      const z = C[2] + U[2] * u + V[2] * v;
+
+      const ax = x + hc, bx = x - hc;
+      const r1 = Math.sqrt(ax * ax + y * y + z * z) + 1e-6;
+      const r2 = Math.sqrt(bx * bx + y * y + z * z) + 1e-6;
+
+      let I = (r1 / r2 + r2 / r1 + 2 * Math.cos(k * (r1 - r2))) * 0.25;
+      I = I < 0 ? 0 : (I > 1 ? 1 : I);
+
+      const ci = (Math.pow(I, 0.62) * 255) | 0;
+      const cc = LUT[ci];
+      data[p++] = cc[0]; data[p++] = cc[1]; data[p++] = cc[2]; data[p++] = 255;
+    }
+  }
+  secTex2d.putImageData(secImg, 0, 0);
+}
+
+/* ============================================================
+   7. 视图 / 投影
+   ============================================================ */
+let W = 0, H = 0, CX = 0, CY = 0, FOC = 1;
+let imgData = null, BGBUF = null;
+const OVDPR = Math.min(2, window.devicePixelRatio || 1);
+const CAMD = 4.35;
+
+let cA = 1, sA = 0, cB = 1, sB = 0;
+function updateCam(){
+  const a = S.az * Math.PI / 180, e = S.el * Math.PI / 180;
+  cA = Math.cos(a); sA = Math.sin(a);
+  cB = Math.cos(e); sB = Math.sin(e);
+}
+
+function resize(){
+  const r = stage.getBoundingClientRect();
+  W = Math.max(320, Math.floor(r.width));
+  H = Math.max(240, Math.floor(r.height));
+
+  fx.width = W; fx.height = H;
+  fx.style.width = W + 'px'; fx.style.height = H + 'px';
+
+  ov.width = Math.round(W * OVDPR); ov.height = Math.round(H * OVDPR);
+  ov.style.width = W + 'px'; ov.style.height = H + 'px';
+
+  CX = W / 2; CY = H / 2;
+  FOC = Math.min(W, H) * 1.28;
+
+  imgData = fx2d.createImageData(W, H);
+  buildBG();
+}
+
+function buildBG(){
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.fillStyle = '#05070d';
+  g.fillRect(0, 0, W, H);
+  const rg = g.createRadialGradient(CX, CY * 0.94, 0, CX, CY * 0.94, Math.max(W, H) * 0.66);
+  rg.addColorStop(0.00, 'rgba(26, 46, 92, 0.50)');
+  rg.addColorStop(0.45, 'rgba(14, 22, 44, 0.28)');
+  rg.addColorStop(1.00, 'rgba(3, 5, 10, 0.00)');
+  g.fillStyle = rg;
+  g.fillRect(0, 0, W, H);
+  BGBUF = new Uint8ClampedArray(g.getImageData(0, 0, W, H).data);
+}
+
+// 共享返回数组（调用方须即时消费或自行复制）
+const _pr = [0, 0, 0];
+function project(x, y, z){
+  const x1 =  x * cA + z * sA;
+  const z1 = -x * sA + z * cA;
+  const y2 =  y * cB - z1 * sB;
+  const z2 =  y * sB + z1 * cB;
+  const dep = CAMD - z2;
+  const sc = FOC * S.zoom / dep;
+  _pr[0] = CX + x1 * sc;
+  _pr[1] = CY - y2 * sc;
+  _pr[2] = dep;
+  return _pr;
+}
+
+/* ============================================================
+   8. 点云渲染（像素级加法混合）
+   ============================================================ */
+function drawFX(){
+  if (!imgData || !PTS.arr) return;
+  const data = imgData.data;
+  data.set(BGBUF);
+
+  const arr = PTS.arr, n = PTS.count;
+  const f = FOC * S.zoom;
+  const expo = S.exposure;
+  const r0 = COL[0] * expo, g0 = COL[1] * expo, b0 = COL[2] * expo;
+  const Wm2 = W - 2, Hm2 = H - 2;
+  const rowBytes = W << 2;
+  const fogOn = S.showFog;
+
+  for (let i = 0; i < n; i++){
+    const i3 = i * 3;
+    const x = arr[i3], y = arr[i3 + 1], z = arr[i3 + 2];
+
+    const x1 =  x * cA + z * sA;
+    const z1 = -x * sA + z * cA;
+    const y2 =  y * cB - z1 * sB;
+    const z2 =  y * sB + z1 * cB;
+    const dep = CAMD - z2;
+    if (dep < 0.6) continue;
+
+    const sc = f / dep;
+    const sx = CX + x1 * sc;
+    const sy = CY - y2 * sc;
+    if (sx < 1 || sx >= Wm2 || sy < 1 || sy >= Hm2) continue;
+
+    let k = 1;
+    if (fogOn){
+      k = 1.14 - 0.255 * (dep - 2.72);
+      if (k < 0.42) k = 0.42; else if (k > 1.15) k = 1.15;
+    }
+    const r = r0 * k, g = g0 * k, b = b0 * k;
+
+    // 2×2 光斑投射
+    let p = (((sy | 0) * W) + (sx | 0)) << 2;
+    data[p]     += r; data[p + 1] += g; data[p + 2] += b;
+    data[p + 4] += r; data[p + 5] += g; data[p + 6] += b;
+    p += rowBytes;
+    data[p]     += r; data[p + 1] += g; data[p + 2] += b;
+    data[p + 4] += r; data[p + 5] += g; data[p + 6] += b;
+  }
+
+  fx2d.putImageData(imgData, 0, 0);
+}
+
+/* ============================================================
+   9. 矢量叠加层
+   ============================================================ */
+function drawOV(){
+  const D = OVDPR;
+  ov2d.setTransform(1, 0, 0, 1, 0, 0);
+  ov2d.clearRect(0, 0, ov.width, ov.height);
+  ov2d.setTransform(D, 0, 0, D, 0, 0);
+  ov2d.lineCap = 'round';
+  ov2d.textBaseline = 'alphabetic';
+
+  if (S.showPlane && PG) drawPlaneTexture();
+  if (S.showAxes) drawAxes();
+  if (S.showPlane && PG) drawPlaneFrame();
+  if (S.showSources) drawSources();
+}
+
+function drawPlaneTexture(){
+  const C = PG.C, U = PG.U, V = PG.V, h = PLANE_HALF;
+
+  const p00 = project(C[0] - U[0]*h + V[0]*h, C[1] - U[1]*h + V[1]*h, C[2] - U[2]*h + V[2]*h).slice();
+  const p10 = project(C[0] + U[0]*h + V[0]*h, C[1] + U[1]*h + V[1]*h, C[2] + U[2]*h + V[2]*h).slice();
+  const p01 = project(C[0] - U[0]*h - V[0]*h, C[1] - U[1]*h - V[1]*h, C[2] - U[2]*h - V[2]*h).slice();
+
+  // 近似侧视时仿射变换退化，跳过贴图
+  const area = Math.abs((p10[0] - p00[0]) * (p01[1] - p00[1]) - (p01[0] - p00[0]) * (p10[1] - p00[1]));
+  if (area < 260) return;
+
+  // 平面正对相机时投影面积很大，自动降低不透明度，避免遮挡三维场
+  const af = area / (W * H);
+  const alpha = clamp(0.76 - Math.max(0, af - 0.18) * 0.52, 0.36, 0.76);
+
+  const a = (p10[0] - p00[0]) / SECN, b = (p10[1] - p00[1]) / SECN;
+  const c = (p01[0] - p00[0]) / SECN, d = (p01[1] - p00[1]) / SECN;
+  const D = OVDPR;
+
+  ov2d.save();
+  ov2d.globalCompositeOperation = 'lighter';
+  ov2d.globalAlpha = alpha;
+  ov2d.imageSmoothingEnabled = true;
+  ov2d.setTransform(a * D, b * D, c * D, d * D, p00[0] * D, p00[1] * D);
+  ov2d.drawImage(fadeTex, 0, 0);
+  ov2d.restore();
+}
+
+function drawAxes(){
+  const L = 1.45, Ln = -1.05;
+  const axes = [
+    { d: [1, 0, 0], col: 'rgba(255,120,120,0.80)', dim: 'rgba(255,120,120,0.20)', t: 'X' },
+    { d: [0, 1, 0], col: 'rgba(120,255,160,0.80)', dim: 'rgba(120,255,160,0.20)', t: 'Y' },
+    { d: [0, 0, 1], col: 'rgba(120,180,255,0.85)', dim: 'rgba(120,180,255,0.20)', t: 'Z' }
+  ];
+  const O = project(0, 0, 0).slice();
+
+  for (let ai = 0; ai < axes.length; ai++){
+    const ax = axes[ai];
+    const P = project(ax.d[0]*L, ax.d[1]*L, ax.d[2]*L).slice();
+    const N = project(ax.d[0]*Ln, ax.d[1]*Ln, ax.d[2]*Ln).slice();
+
+    ov2d.beginPath();
+    ov2d.moveTo(O[0], O[1]); ov2d.lineTo(N[0], N[1]);
+    ov2d.strokeStyle = ax.dim; ov2d.lineWidth = 1; ov2d.stroke();
+
+    ov2d.beginPath();
+    ov2d.moveTo(O[0], O[1]); ov2d.lineTo(P[0], P[1]);
+    ov2d.strokeStyle = ax.col; ov2d.lineWidth = 1.15; ov2d.stroke();
+
+    const ang = Math.atan2(P[1] - O[1], P[0] - O[0]);
+    const px = Math.cos(ang + Math.PI / 2), py = Math.sin(ang + Math.PI / 2);
+
+    for (let s = -1; s <= 1.001; s += 0.5){
+      if (Math.abs(s) < 0.01) continue;
+      const q = project(ax.d[0]*s, ax.d[1]*s, ax.d[2]*s).slice();
+      ov2d.beginPath();
+      ov2d.moveTo(q[0] - px*3, q[1] - py*3);
+      ov2d.lineTo(q[0] + px*3, q[1] + py*3);
+      ov2d.strokeStyle = 'rgba(160,190,240,0.22)';
+      ov2d.lineWidth = 1; ov2d.stroke();
+    }
+
+    ov2d.beginPath();
+    ov2d.moveTo(P[0], P[1]);
+    ov2d.lineTo(P[0] - 7*Math.cos(ang - 0.42), P[1] - 7*Math.sin(ang - 0.42));
+    ov2d.moveTo(P[0], P[1]);
+    ov2d.lineTo(P[0] - 7*Math.cos(ang + 0.42), P[1] - 7*Math.sin(ang + 0.42));
+    ov2d.strokeStyle = ax.col; ov2d.lineWidth = 1.15; ov2d.stroke();
+
+    ov2d.font = '600 11.5px Inter, "PingFang SC", sans-serif';
+    ov2d.fillStyle = ax.col;
+    ov2d.fillText(ax.t, P[0] + 9*Math.cos(ang) - 3.5, P[1] + 9*Math.sin(ang) + 4);
+  }
+
+  ov2d.beginPath();
+  ov2d.arc(O[0], O[1], 2.2, 0, TAU);
+  ov2d.fillStyle = 'rgba(190,215,255,0.85)';
+  ov2d.fill();
+}
+
+function drawPlaneFrame(){
+  const C = PG.C, U = PG.U, V = PG.V, n = PG.n, h = PLANE_HALF;
+  const NSEG = 72;
+
+  ov2d.beginPath();
+  for (let i = 0; i <= NSEG; i++){
+    const t = TAU * i / NSEG;
+    const cu = Math.cos(t) * h, cv = Math.sin(t) * h;
+    const q = project(
+      C[0] + U[0]*cu + V[0]*cv,
+      C[1] + U[1]*cu + V[1]*cv,
+      C[2] + U[2]*cu + V[2]*cv
+    );
+    if (i === 0) ov2d.moveTo(q[0], q[1]);
+    else ov2d.lineTo(q[0], q[1]);
+  }
+  ov2d.strokeStyle = 'rgba(255,130,210,0.55)';
+  ov2d.lineWidth = 1;
+  ov2d.setLineDash([5, 4]);
+  ov2d.stroke();
+  ov2d.setLineDash([]);
+
+  const base = project(C[0], C[1], C[2]).slice();
+  const tip = project(C[0] + n[0]*0.44, C[1] + n[1]*0.44, C[2] + n[2]*0.44).slice();
+
+  ov2d.beginPath();
+  ov2d.moveTo(base[0], base[1]);
+  ov2d.lineTo(tip[0], tip[1]);
+  ov2d.strokeStyle = 'rgba(255,140,215,0.70)';
+  ov2d.lineWidth = 1.2; ov2d.stroke();
+
+  const ang = Math.atan2(tip[1] - base[1], tip[0] - base[0]);
+  ov2d.beginPath();
+  ov2d.moveTo(tip[0], tip[1]);
+  ov2d.lineTo(tip[0] - 6*Math.cos(ang - 0.4), tip[1] - 6*Math.sin(ang - 0.4));
+  ov2d.moveTo(tip[0], tip[1]);
+  ov2d.lineTo(tip[0] - 6*Math.cos(ang + 0.4), tip[1] - 6*Math.sin(ang + 0.4));
+  ov2d.stroke();
+
+  ov2d.font = 'italic 11px Inter, serif';
+  ov2d.fillStyle = 'rgba(255,160,220,0.80)';
+  ov2d.fillText('n', tip[0] + 5, tip[1] - 4);
+}
+
+function drawSources(){
+  const hd = S.d * 0.5;
+  const A = project(-hd, 0, 0).slice();
+  const B = project( hd, 0, 0).slice();
+
+  ov2d.beginPath();
+  ov2d.moveTo(A[0], A[1]); ov2d.lineTo(B[0], B[1]);
+  ov2d.strokeStyle = 'rgba(255,230,150,0.30)';
+  ov2d.lineWidth = 1;
+  ov2d.setLineDash([3, 3]); ov2d.stroke();
+  ov2d.setLineDash([]);
+
+  const pts = [[A, 'S\u2081'], [B, 'S\u2082']];
+  for (let i = 0; i < 2; i++){
+    const P = pts[i][0], lab = pts[i][1];
+    const gr = ov2d.createRadialGradient(P[0], P[1], 0, P[0], P[1], 10);
+    gr.addColorStop(0.00, 'rgba(255,250,220,0.95)');
+    gr.addColorStop(0.35, 'rgba(255,220,120,0.50)');
+    gr.addColorStop(1.00, 'rgba(255,180,60,0)');
+    ov2d.beginPath();
+    ov2d.arc(P[0], P[1], 10, 0, TAU);
+    ov2d.fillStyle = gr; ov2d.fill();
+
+    ov2d.beginPath();
+    ov2d.arc(P[0], P[1], 2.4, 0, TAU);
+    ov2d.fillStyle = '#fffbe8'; ov2d.fill();
+
+    ov2d.font = '600 10.5px Inter, sans-serif';
+    ov2d.fillStyle = 'rgba(255,235,170,0.88)';
+    ov2d.fillText(lab, P[0] + 7, P[1] - 7);
+  }
+
+  ov2d.font = '10px "SF Mono", Consolas, monospace';
+  ov2d.fillStyle = 'rgba(255,225,150,0.70)';
+  ov2d.textAlign = 'center';
+  ov2d.fillText('d = ' + S.d.toFixed(3), (A[0] + B[0]) / 2, (A[1] + B[1]) / 2 + 16);
+  ov2d.textAlign = 'left';
+}
+
+/* ============================================================
+   10. 截面小图
+   ============================================================ */
+function drawSecPanel(){
+  sec2d.clearRect(0, 0, SECN, SECN);
+  sec2d.drawImage(secTex, 0, 0);
+}
+
+/* ============================================================
+   11. 主循环
+   ============================================================ */
+const dirty = { lut: true, geom: true, section: true };
+let tick = 0;
+
+function frame(){
+  if (S.autoRotate) S.az = (S.az + (recMR ? 0.46 : 0.14)) % 360;
+
+  if (dirty.lut){ updateColor(); buildLUT(); dirty.lut = false; dirty.section = true; }
+  if (dirty.geom){ buildPoints(); dirty.geom = false; updateInfo(); }
+  if (dirty.section){ planeGeom(); renderSection(); buildFadeTex(); drawSecPanel(); updateInfo(); dirty.section = false; }
+
+  updateCam();
+  drawFX();
+  drawOV();
+
+  // 录制时把两层画布合成到录制缓冲
+  if (recComp){
+    recComp.drawImage(fx, 0, 0, W, H);
+    recComp.drawImage(ov, 0, 0, W, H);
+  }
+
+  if ((tick++ % 3) === 0) syncAzEl();
+
+  requestAnimationFrame(frame);
+}
+
+let lastAzShow = -1;
+function syncAzEl(){
+  if (!S.autoRotate) return;
+  const a = Math.round(S.az);
+  if (a !== lastAzShow){
+    lastAzShow = a;
+    $('az').value = a % 360;
+    $('az-v').textContent = a + '\u00B0';
+  }
+}
+
+/* ============================================================
+   12. 读数
+   ============================================================ */
+function updateInfo(){
+  const mMax = clamp(Math.floor((S.d / S.lambda) * 0.9999), 1, 40);
+  $('i-mmax').textContent = mMax;
+  $('i-faces').textContent = PTS.faces;
+  $('i-pts').textContent = String(PTS.count).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+
+  if (PG){
+    const f = (v) => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
+    $('i-center').textContent = '(' + PG.C.map(f).join(', ') + ')';
+    $('i-normal').textContent = '(' + PG.n.map(f).join(', ') + ')';
+  }
+}
+
+/* ============================================================
+   13. 交互
+   ============================================================ */
+function bindRange(id, key, fmt, after){
+  const el = $(id);
+  const out = $(id + '-v');
+  const apply = () => {
+    S[key] = parseFloat(el.value);
+    if (out) out.textContent = fmt(S[key]);
+    if (after) after();
+  };
+  el.value = S[key];
+  if (out) out.textContent = fmt(S[key]);
+  el.addEventListener('input', apply);
+}
+
+function bindChk(id, key, after){
+  const el = $(id);
+  el.checked = !!S[key];
+  el.addEventListener('change', () => { S[key] = el.checked; if (after) after(); });
+}
+
+function bindUI(){
+  const deg = (v) => Math.round(v) + '\u00B0';
+
+  bindRange('az', 'az', deg);
+  bindRange('el', 'el', deg);
+  bindRange('zoom', 'zoom', (v) => v.toFixed(2) + '\u00D7');
+
+  bindRange('dist', 'd', (v) => v.toFixed(3), () => { dirty.geom = true; dirty.section = true; });
+  bindRange('lambda', 'lambda', (v) => v.toFixed(3), () => { dirty.lut = true; dirty.geom = true; dirty.section = true; });
+  bindRange('exposure', 'exposure', (v) => v.toFixed(2));
+
+  bindRange('planeTilt', 'planeTilt', deg, () => { dirty.section = true; });
+  bindRange('planeYaw', 'planeYaw', deg, () => { dirty.section = true; });
+  bindRange('planePos', 'planePos', (v) => v.toFixed(2), () => { dirty.section = true; });
+
+  bindChk('autoRotate', 'autoRotate');
+  bindChk('showSources', 'showSources');
+  bindChk('showPlane', 'showPlane');
+  bindChk('showAxes', 'showAxes');
+  bindChk('showFog', 'showFog');
+
+  // 视角预设
+  const views = document.querySelectorAll('[data-view]');
+  for (let i = 0; i < views.length; i++){
+    views[i].addEventListener('click', () => {
+      const v = views[i].dataset.view;
+      if (v === 'axis'){ S.az = 90; S.el = 0; }
+      else if (v === 'side'){ S.az = 0; S.el = 0; }
+      else { S.az = 38; S.el = 20; }
+      S.autoRotate = false;
+      $('autoRotate').checked = false;
+      syncAzElForce();
+    });
+  }
+
+  $('resetBtn').addEventListener('click', resetAll);
+  $('shotBtn').addEventListener('click', exportPNG);
+  $('recBtn').addEventListener('click', toggleRecord);
+
+  // 指针拖动
+  let drag = false, lx = 0, ly = 0, autoBefore = true;
+
+  fx.addEventListener('pointerdown', (e) => {
+    drag = true; lx = e.clientX; ly = e.clientY;
+    autoBefore = S.autoRotate;
+    S.autoRotate = false;
+    fx.classList.add('dragging');
+    try { fx.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+
+  fx.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const dx = e.clientX - lx, dy = e.clientY - ly;
+    lx = e.clientX; ly = e.clientY;
+    S.az = (S.az - dx * 0.42 + 360) % 360;
+    S.el = clamp(S.el + dy * 0.32, -89, 89);
+    syncAzElForce();
+  });
+
+  const endDrag = () => {
+    if (!drag) return;
+    drag = false;
+    S.autoRotate = autoBefore;
+    $('autoRotate').checked = autoBefore;
+    fx.classList.remove('dragging');
+  };
+  fx.addEventListener('pointerup', endDrag);
+  fx.addEventListener('pointercancel', endDrag);
+  fx.addEventListener('pointerleave', (e) => { if (e.buttons === 0) endDrag(); });
+
+  fx.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    S.zoom = clamp(S.zoom * (1 - e.deltaY * 0.0011), 0.55, 2.60);
+    $('zoom').value = S.zoom;
+    $('zoom-v').textContent = S.zoom.toFixed(2) + '\u00D7';
+  }, { passive: false });
+}
+
+function syncAzElForce(){
+  const a = Math.round(S.az);
+  lastAzShow = a;
+  $('az').value = a % 360;
+  $('az-v').textContent = a + '\u00B0';
+  $('el').value = Math.round(S.el);
+  $('el-v').textContent = Math.round(S.el) + '\u00B0';
+}
+
+function resetAll(){
+  Object.assign(S, {
+    d: 0.800, lambda: 0.120, az: 38, el: 18, zoom: 1.00, exposure: 1.05,
+    autoRotate: true, planeTilt: 0, planeYaw: 0, planePos: 1.02,
+    showAxes: true, showPlane: true, showSources: true, showFog: true
+  });
+
+  const setR = (id, v, fmt) => {
+    $(id).value = v;
+    const o = $(id + '-v');
+    if (o) o.textContent = fmt(v);
+  };
+  const deg = (v) => Math.round(v) + '\u00B0';
+  setR('az', S.az, deg); setR('el', S.el, deg);
+  setR('zoom', S.zoom, (v) => v.toFixed(2) + '\u00D7');
+  setR('dist', S.d, (v) => v.toFixed(3));
+  setR('lambda', S.lambda, (v) => v.toFixed(3));
+  setR('exposure', S.exposure, (v) => v.toFixed(2));
+  setR('planeTilt', S.planeTilt, deg);
+  setR('planeYaw', S.planeYaw, deg);
+  setR('planePos', S.planePos, (v) => v.toFixed(2));
+
+  ['autoRotate', 'showAxes', 'showPlane', 'showSources', 'showFog'].forEach((k) => {
+    $(k).checked = !!S[k];
+  });
+
+  lastAzShow = -1;
+  dirty.lut = true; dirty.geom = true; dirty.section = true;
+}
+
+/* ============================================================
+   13.5 导出：PNG 快照 / WebM 旋转动画
+   ============================================================ */
+let recComp = null, recMR = null, recTimer = 0, recAutoBefore = true;
+
+function downloadBlob(blob, name){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+
+function exportPNG(){
+  if (!W || !H) return;
+  const K = 2;
+  const c = document.createElement('canvas');
+  c.width = Math.round(W * K);
+  c.height = Math.round(H * K);
+  const g = c.getContext('2d');
+  g.fillStyle = '#05070d';
+  g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(fx, 0, 0, c.width, c.height);
+  g.drawImage(ov, 0, 0, c.width, c.height);
+  c.toBlob((b) => { if (b) downloadBlob(b, 'michelson_3d_' + Date.now() + '.png'); }, 'image/png');
+}
+
+function toggleRecord(){
+  const btn = $('recBtn');
+
+  if (recMR){ recMR.stop(); return; }
+
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.fillStyle = '#05070d';
+  g.fillRect(0, 0, W, H);
+
+  if (!c.captureStream || typeof MediaRecorder === 'undefined'){
+    btn.textContent = '浏览器不支持录制';
+    setTimeout(() => { btn.textContent = '录制旋转动画'; }, 2200);
+    return;
+  }
+
+  const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+    ? 'video/webm;codecs=vp9'
+    : (MediaRecorder.isTypeSupported('video/webm;codecs=vp8') ? 'video/webm;codecs=vp8' : 'video/webm');
+
+  const chunks = [];
+  let mr;
+  try {
+    mr = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: 9000000 });
+  } catch (err) {
+    btn.textContent = '录制初始化失败';
+    setTimeout(() => { btn.textContent = '录制旋转动画'; }, 2200);
+    return;
+  }
+
+  mr.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+  mr.onstop = () => {
+    recComp = null; recMR = null;
+    clearTimeout(recTimer);
+    S.autoRotate = recAutoBefore;
+    $('autoRotate').checked = recAutoBefore;
+    btn.textContent = '录制旋转动画';
+    if (chunks.length) downloadBlob(new Blob(chunks, { type: 'video/webm' }), 'michelson_rotation.webm');
+  };
+
+  recAutoBefore = S.autoRotate;
+  S.autoRotate = true;
+  $('autoRotate').checked = true;
+
+  recComp = g;
+  recMR = mr;
+  mr.start();
+  btn.textContent = '停止并保存';
+
+  clearTimeout(recTimer);
+  recTimer = setTimeout(() => { if (recMR) recMR.stop(); }, 9000);
+}
+
+/* ============================================================
+   14. 启动
+   ============================================================ */
+function init(){
+  resize();
+  bindUI();
+  updateColor();
+  buildLUT();
+  planeGeom();
+  buildPoints();
+  renderSection();
+  buildFadeTex();
+  drawSecPanel();
+  updateInfo();
+  syncAzElForce();
+
+  if (window.ResizeObserver){
+    new ResizeObserver(() => resize()).observe(stage);
+  } else {
+    window.addEventListener('resize', resize);
+  }
+
+  requestAnimationFrame(frame);
+}
+
+init();
+
+})();
+</script>
+</body>
+</html>
