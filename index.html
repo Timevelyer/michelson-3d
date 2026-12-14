@@ -229,7 +229,7 @@
     </header>
 
     <div class="view-foot">
-      <div class="flow">光路　光源 → 分束镜 → 两臂（M₁ / M₂）→ 分束镜 → 透镜 → 观察屏</div>
+      <div class="flow">光路　光源 → 分束镜 → M₁ 臂（补偿板）/ M₂ 臂 → 分束镜 → 透镜 → 观察屏</div>
       <div class="hint">拖动旋转 · 滚轮缩放 · 双击复位</div>
     </div>
     <button class="fs-btn" id="fsBtn" type="button" aria-label="全屏演示">全屏</button>
@@ -241,7 +241,7 @@
     <div class="field-meta">
       <div><span class="k">中心级次 m₀</span><span class="v" id="v-m0">815.4</span></div>
       <div><span class="k">视场内条纹数</span><span class="v" id="v-n">6</span></div>
-      <div><span class="k">等效空气膜 2d</span><span class="v" id="v-2d">480.0<em>µm</em></span></div>
+      <div><span class="k">光程差 2d</span><span class="v" id="v-2d">480.0<em>µm</em></span></div>
       <div><span class="k">视场半角</span><span class="v" id="v-fov">7.0<em>°</em></span></div>
     </div>
     <div class="formula">
@@ -250,7 +250,7 @@
       <div>中心　　2<em>d</em> = <em>m₀</em>λ　→　环数 ≈ <em>m₀</em>(1 − cos θ<sub>max</sub>)</div>
     </div>
     <p class="field-note">
-      <b>为什么是同心圆</b>　扩展光源上每一点都在屏上产生同一套圆环，只有在<b>无穷远</b>（或透镜焦面）处它们才彼此重合、条纹最清晰——这就是等倾条纹。环的半径只由倾角 θ 决定。三维里的动镜位移做了放大示意。
+      <b>为什么是同心圆</b>　同一倾角 θ 的光线，不管来自扩展光源上哪一点，经透镜后都汇聚到焦面上的同一点，光程差又都等于 2d cos θ，所以各点的圆环完全重合、条纹最清晰——这就是等倾条纹。环的半径只由倾角 θ 决定。三维里的动镜位移和屏上条纹尺寸都做了放大示意。
     </p>
   </section>
 
@@ -261,8 +261,8 @@
       <div class="group">
         <div class="group-title">干涉仪</div>
         <div class="ctl">
-          <div class="ctl-top"><span>动镜 M₂ 位置 d</span><output id="o-d">240.00 µm</output></div>
-          <div class="range"><div class="rail"><i id="f-d"></i></div><input type="range" id="d" min="60" max="400" step="0.25" value="240" aria-label="动镜位置，单位微米"></div>
+          <div class="ctl-top"><span>两臂长度差 d</span><output id="o-d">240.00 µm</output></div>
+          <div class="range"><div class="rail"><i id="f-d"></i></div><input type="range" id="d" min="60" max="400" step="0.25" value="240" aria-label="两臂长度差（动镜相对等臂位置的位移），单位微米"></div>
         </div>
         <div class="ctl">
           <div class="ctl-top"><span>波长 λ</span><output id="o-lam">589 nm</output></div>
@@ -501,9 +501,11 @@ post(0,SRC_Z-0.16,POST_H);
 addBox(GLASS,[0,0,0],[2*HALF,2*HALF,PLATE_T],C_GLASS,-Math.PI/4);
 post(0,0,POST_H);
 
-/* —— 补偿板 CP：与分束镜平行，位于 M₂ 臂 —— */
-addBox(GLASS,[0.70,0,0],[2*HALF,2*HALF,PLATE_T],C_GLASS2,-Math.PI/4);
-post(0.70,0,POST_H);
+/* —— 补偿板 CP：与分束镜平行、同厚，位于 BS → M₁ 的透射臂 ——
+   分束镜的镀膜面朝 M₁：去 M₂ 的反射光在分束板玻璃里走三趟，去 M₁ 的透射光只走一趟；
+   补偿板被往返各穿一次，正好把透射臂补成三趟，两臂玻璃光程相等。 */
+addBox(GLASS,[0,0,0.70],[2*HALF,2*HALF,PLATE_T],C_GLASS2,-Math.PI/4);
+post(0,0.70,POST_H);
 
 /* —— M₁ 定镜（z 轴臂） —— */
 addBox(OPAQUE,[0,0,ARM],[2*HALF,2*HALF,0.022],C_MIRROR);
@@ -532,25 +534,25 @@ post(OUT_X-0.016,0,POST_H);
    5. 光路：光源 → 分束镜 → 两臂 → 分束镜 → 观察屏
    ========================================================= */
 const S_PT=[0,0,SRC_Z+0.01], BS=[0,0,0], M1P=[0,0,ARM-0.014];
-const OUTP=[OUT_X+0.01,0,0], CP=[0.70,0,0];
+const OUTP=[OUT_X+0.01,0,0], CP=[0,0,0.70];
 const off=(pts,dy)=>pts.map(p=>[p[0],p[1]+dy,p[2]]);
-/* 动镜位移（示意放大：真实 0.34 mm 在这个尺度上几乎看不见） */
-const M2_TRAVEL=0.24, M2_CENTER=230, M2_SPAN=170;
+/* 动镜位移：d 是两臂长度差（相对等臂位置的位移），这里线性放大 ~750 倍只作示意；
+   零点在 d=0（等臂），所以 d>0 时 M₂ 始终画得比 M₁ 远。真实 0.34 mm 在这个尺度上几乎看不见 */
+const M2_TRAVEL=0.30, M2_SPAN=400;
 function m2offset(){
-  const t=(P.d-M2_CENTER)/M2_SPAN;
-  return Math.max(-1,Math.min(1,t))*M2_TRAVEL;
+  return Math.max(0,Math.min(1,P.d/M2_SPAN))*M2_TRAVEL;
 }
 const STATIC_PATHS=[
   {pts:[S_PT,[0,0,-0.9],BS],col:0,rad:0.0100},
-  {pts:off([BS,M1P],-0.0095),col:1,rad:0.0095},
-  {pts:off([M1P,BS],0.0095),col:1,rad:0.0095},
+  {pts:off([BS,CP,M1P],-0.0095),col:1,rad:0.0095},
+  {pts:off([M1P,CP,BS],0.0095),col:1,rad:0.0095},
   {pts:[BS,OUTP],col:0,rad:0.0105}
 ];
 function m2Paths(dx){
   const p=[ARM-0.014+dx,0,0];
   return [
-    {pts:off([BS,CP,p],-0.0095),col:1,rad:0.0095},
-    {pts:off([p,CP,BS],0.0095),col:1,rad:0.0095}
+    {pts:off([BS,p],-0.0095),col:1,rad:0.0095},
+    {pts:off([p,BS],0.0095),col:1,rad:0.0095}
   ];
 }
 function buildTube(pts,radius,sides){
@@ -708,7 +710,7 @@ uniform float uD,uLam,uFov,uBright;
 uniform vec3 uTint;
 void main(){
   float rho=length(vUV);
-  float th=rho*radians(uFov);
+  float th=atan(rho*tan(radians(uFov)));
   float m=2.0*uD*1000.0/uLam*cos(th);
   float c=0.5+0.5*cos(6.28318530718*m);
   float I=pow(c,1.6);
@@ -727,7 +729,7 @@ uniform vec3 uTint;
 void main(){
   vec2 uv=vUV*2.0-1.0;
   float rho=length(uv);
-  float th=rho*radians(uFov);
+  float th=atan(rho*tan(radians(uFov)));
   float m=2.0*uD*1000.0/uLam*cos(th);
   float c=0.5+0.5*cos(6.28318530718*m);
   float I=pow(c,1.55);
@@ -969,8 +971,8 @@ function drawField(tint){
 const labelsEl=document.getElementById('labels');
 const LABC=[
   {t:'扩展光源',p:[0,0.30,SRC_Z-0.16],ox:40,oy:-44},
-  {t:'分束镜 BS',p:[0,HALF+0.16,0],ox:0,oy:-54},
-  {t:'补偿板 CP',p:[0.70,HALF+0.16,0],ox:0,oy:-74},
+  {t:'分束镜 BS',p:[0,HALF+0.16,0],ox:-86,oy:-52},
+  {t:'补偿板 CP',p:[0,HALF+0.16,0.70],ox:-70,oy:-96},
   {t:'M₁ 定镜',p:[0,HALF+0.14,ARM],ox:-58,oy:-6},
   {t:'M₂ 动镜',p:[ARM,HALF+0.14,0],ox:-62,oy:10},
   {t:'观察屏 · 毛玻璃',p:[OUT_X,0.46,0],ox:0,oy:-30}
@@ -1018,6 +1020,16 @@ function updateLabels(vp){
     dot.setAttribute('cx',sx);dot.setAttribute('cy',sy);
     items.push({el,ln,sx,sy,tx,ty,w:el.offsetWidth||60,h:el.offsetHeight||16});
   });
+  /* 避开左上角标题，窄窗口下标签会顶到副标题 */
+  const tr=document.querySelector('.title').getBoundingClientRect();
+  const titleBox=tr.width>0?{
+    l:tr.left-rect.left-8,t:tr.top-rect.top-8,
+    r:tr.right-rect.left+8,b:tr.bottom-rect.top+8
+  }:null;
+  const hitsTitle=it=>titleBox&&
+    it.tx+it.w/2>titleBox.l&&it.tx-it.w/2<titleBox.r&&
+    it.ty+it.h/2>titleBox.t&&it.ty-it.h/2<titleBox.b;
+  items.forEach(it=>{if(hitsTitle(it)) it.ty=titleBox.b+it.h/2;});
   /* 标签互相挤开，避免小窗口下叠字 */
   for(let pass=0;pass<3;pass++){
     for(let a=0;a<items.length;a++)for(let b=a+1;b<items.length;b++){
@@ -1034,6 +1046,7 @@ function updateLabels(vp){
   items.forEach(it=>{
     it.ty=Math.max(14,Math.min(rect.height-12,it.ty));
     it.tx=Math.max(it.w/2+8,Math.min(rect.width-it.w/2-8,it.tx));
+    if(hitsTitle(it)) it.ty=titleBox.b+it.h/2;
     it.el.style.left=it.tx+'px';
     it.el.style.top=it.ty+'px';
     it.ln.setAttribute('x1',it.sx);it.ln.setAttribute('y1',it.sy);
@@ -1070,9 +1083,9 @@ function syncUI(){
   document.getElementById('v-2d').innerHTML=fmt(2*P.d,1)+'<em>µm</em>';
   document.getElementById('v-fov').innerHTML=fmt(P.fov,1)+'<em>°</em>';
   document.getElementById('coords').innerHTML=
-    `<div><span class="k">等效空气膜</span> 2d = <b>${fmt(2*P.d,1)} µm</b></div>`+
-    `<div><span class="k">中心级次</span> m₀ = <b>${fmt(m0,1)}</b>　<span class="k">最外环</span> m = <b>${fmt(m0*cosT,1)}</b></div>`+
-    `<div><span class="k">每移动</span> λ/2 = <b>${fmt(P.lam/2,1)} nm</b> <span class="k">，中心出一个环</span></div>`;
+    `<div><span class="k">光程差</span> 2d = <b>${fmt(2*P.d,1)} µm</b>　<span class="k">中心级次</span> m₀ = <b>${fmt(m0,1)}</b></div>`+
+    `<div><span class="k">最外环</span> m = <b>${fmt(m0*cosT,1)}</b>　<span class="k">等效空气膜厚</span> d = <b>${fmt(P.d,1)} µm</b></div>`+
+    `<div><span class="k">每移动</span> λ/2 = <b>${fmt(P.lam/2,1)} nm</b> <span class="k">，中心吞吐一个环</span></div>`;
   document.getElementById('showRays').checked=P.showRays;
   document.getElementById('showLabels').checked=P.showLabels;
   document.getElementById('autoRot').checked=P.autoRot;
@@ -1173,7 +1186,7 @@ function frame(now){
   lastFrame=now;
   if(demo.on){
     const t=(now-demo.t0)/1000;
-    P.d=240+5*Math.cos(t*0.524);
+    P.d=240+2.5*Math.cos(t*0.524);
     const target=0.075*(Math.cos(t*0.524)-1);
     P.demoBoost+=(target-P.demoBoost)*Math.min(1,dt*3.2);
     activePreset=null; needRender=true; syncUI();
@@ -1282,7 +1295,7 @@ window.__P=P;
 window.__render=()=>{draw(performance.now());};
 window.__apply=o=>{Object.assign(P,o);syncUI();draw(performance.now());};
 window.__setDemoFrame=s=>{
-  P.d=240+5*Math.cos(s);
+  P.d=240+2.5*Math.cos(s);
   P.demoBoost=0.075*(Math.cos(s)-1);
   P.az=-38+4*Math.sin(s);
   P.el=23+1.5*Math.sin(2*s+0.7);
