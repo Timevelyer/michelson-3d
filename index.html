@@ -239,10 +239,11 @@
     <div class="field-head"><b>观察屏视场</b><span>等倾条纹 · λ 单色</span></div>
     <canvas id="field" aria-label="观察屏上的同心圆干涉条纹"></canvas>
     <div class="field-meta">
-      <div><span class="k">中心级次 m₀</span><span class="v" id="v-m0">815.4</span></div>
-      <div><span class="k">视场内条纹数</span><span class="v" id="v-n">6</span></div>
+      <!-- 初值只是首帧占位；启动后 syncUI() 按 m₀=2d/λ、θmax 实时重算 -->
+      <div><span class="k">中心级次 m₀</span><span class="v" id="v-m0">814.9</span></div>
+      <div><span class="k">视场内条纹数</span><span class="v" id="v-n">7</span></div>
       <div><span class="k">光程差 2d</span><span class="v" id="v-2d">480.0<em>µm</em></span></div>
-      <div><span class="k">视场半角</span><span class="v" id="v-fov">7.0<em>°</em></span></div>
+      <div><span class="k">视场半角</span><span class="v" id="v-fov">8.0<em>°</em></span></div>
     </div>
     <div class="formula">
       <div>光程差　<span class="eq">Δ</span> = 2<em>d</em> cos <em>θ</em></div>
